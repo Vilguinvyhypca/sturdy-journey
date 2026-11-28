@@ -111,3 +111,15 @@ Acceptance: administrators can select, change, and clear the feature/order;
 public galleries and feeds follow the documented behavior. Private, unlisted,
 deleted, or moved items cannot leak through a stale feature selection. Validate
 the usefulness of the feature with engagement measurements before expanding it.
+
+### 6. Download a video on iPhone
+
+- [ ] Add a clear download action for videos stored locally by MediaSpace. The
+  action should download the video file (not just share its page link), use a
+  safe filename, and let Safari offer its normal Save to Files/download flow.
+  Keep the initial implementation scoped to locally stored videos.
+
+Acceptance: downloading public and unlisted videos follows their existing
+visibility rules; private videos remain administrator-only, including after
+sign-out. On iPhone Safari, a user can save the downloaded file in Files and
+find it in Downloads. Existing playback and sharing continue to work.
