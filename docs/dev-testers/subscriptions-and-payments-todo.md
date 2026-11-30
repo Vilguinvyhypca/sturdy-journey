@@ -5,35 +5,59 @@ The original v1 acceptance remains complete. No mailbox provisioning, customer
 accounts, or payment code has been implemented for this service. Keep development
 and acceptance in a payment-provider sandbox; do not charge real cards.
 
+Implementation-source check — November 30, 2026: the available
+`/home/mediaspacedev/projects/mailbridge-c` directory contains only a README and
+is not a Git checkout. The README describes a planned C service; it does not
+provide the mailbox API or implementation needed for integration. Prior notes
+about a private API, terminal client, or Cloudflare inbound path could not be
+verified from the available source. Locate the authoritative Mailbridge C
+repository and verify its current API before implementing the MediaSpace client.
+
 ## Product direction confirmed November 19, 2026
 
 - The paid product is a real, unique `@hymecymeyseh.fun` email mailbox for each
   member. An alias or app-only login address does not meet the requirement.
-- Members pay for the mailbox plan. MediaSpace, Jellyfin, and the owner's other
-  services are free to use through the member's domain account; do not add a
-  separate media or service-access charge.
+- Members pay for the mailbox plan. There is no separate MediaSpace, Jellyfin,
+  or other-service charge. The owner does not want automatic recurring charges:
+  payments must be initiated manually. When payment is not current, block access
+  to those services until manual payment, but keep the mailbox working for
+  sending and receiving email.
+- Mailbox storage is intended to remain free and limited, with a target between
+  5 and 10 GB per account and a visible usage/remaining-space meter. The exact
+  quota and full-mailbox behavior remain undecided.
+- Advertising was considered as optional revenue support; no ad provider or
+  rollout has been approved.
 - After sign-in, members can choose what they want to watch or hide. Keep that
   preference separate from mailbox billing and service authentication.
 - The payment gateway is used to charge for and provision email mailboxes. Each
   service must still enforce its own account and data permissions.
-- Mailbridge C is the selected future member-mailbox host. Its current code has a
-  private HTTP API, terminal client, and Cloudflare inbound Worker/KV path; those
-  do not yet establish member mailbox ownership or standard mail-client access.
+- Mailbridge C is the selected future member-mailbox host. Its authoritative
+  source location and implementation remain to be identified; do not assume the
+  planned README architecture proves mailbox ownership, standard mail-client
+  access, inbound delivery, or outbound delivery exists.
 
 ## 1. Resolve email and account operations before implementation
 
 - [x] Select Mailbridge C as the future member-mailbox host (owner direction,
   November 19, 2026).
+- [ ] Locate the authoritative Mailbridge C source repository and verify the
+  actual service/API, current deployment, and development access before starting
+  integration work.
 - [ ] Extend and verify Mailbridge C for customer mailboxes: automated creation,
   suspension, recovery, deletion, per-mailbox authorization, and standard
-  IMAP/SMTP client access. The current API uses a shared token and does not enforce
-  mailbox ownership. Verify inbound activation and outbound delivery,
-  deliverability, and abuse controls for member accounts.
+  IMAP/SMTP client access. Require mailbox-level authorization; a shared service
+  token alone must not authorize customer mailbox access. Verify inbound
+  activation and outbound delivery, deliverability, and abuse controls for
+  member accounts.
 - [ ] Select the payment provider independently of the mailbox host and verify
   hosted checkout, signed webhooks, refunds, and sandbox support.
-- [ ] Define the mailbox plan: price, currency, billing interval, storage/quota,
-  renewal, cancellation, failed payment, grace period, refunds, and what happens
-  to the mailbox and its data after cancellation.
+- [ ] Define price, currency, the period covered by each manual payment,
+  cancellation, failed payment, grace period, refunds, and what happens to
+  service access after the paid period ends. Automatic recurring charges are not
+  allowed by the current owner direction.
+- [ ] Set the mailbox quota within the intended 5–10 GB range, define behavior
+  when full, and design the remaining-space meter. The mailbox should continue
+  sending/receiving while MediaSpace/Jellyfin access is gated for unpaid status.
 - [ ] Confirm inbound and outbound delivery, DNS records, sender authentication,
   spam/abuse controls, password reset, account recovery, and support ownership.
 - [ ] Decide whether the same login identity will be shared across MediaSpace
