@@ -10,9 +10,17 @@ its order alone does not define the release finish line.
 
 ## Uploads
 
-- [x] Finish server-side video validation for browser uploads: FFprobe now requires a real video track and a positive readable duration of at most five minutes. Corrupt, audio-only/cover-art-only, and unknown-duration files are rejected with useful errors and cleanup before catalog insertion. A missing, inaccessible, or timed-out validator returns a temporary-unavailable response. Implemented in development; not deployed. See v1 milestone 1. Folder-import validation remains separate follow-up work.
+- [x] Finish server-side video validation for browser uploads: FFprobe now requires a real video track and a positive readable duration of at most five minutes. Corrupt, audio-only/cover-art-only, and unknown-duration files are rejected with useful errors and cleanup before catalog insertion. A missing, inaccessible, or timed-out validator returns a temporary-unavailable response. Included in the production source verified November 26. See v1 milestone 1. Folder-import validation remains separate follow-up work.
 
-- [x] Require a successful nonempty browser playback copy before accepting a video upload. Failed conversion returns a retryable error and cleans unaccepted files; cancellation is rechecked before catalog insertion. Optional thumbnail failures remain playable and are logged. Cleanup failures are reported explicitly. Implemented in development; not deployed. See v1 milestone 1 for tests and the separate maintenance-import behavior.
+- [x] Require a successful nonempty browser playback copy before accepting a video upload. Failed conversion returns a retryable error and cleans unaccepted files; cancellation is rechecked before catalog insertion. Optional thumbnail failures remain playable and are logged. Cleanup failures are reported explicitly. Included in the production source verified November 26. See v1 milestone 1 for tests and the separate maintenance-import behavior.
+
+## Optional security hardening
+
+- [ ] Consider adding a production-only HSTS response header for
+  `hymecymeyseh.fun`. The owner deferred this: the platform is intended for known
+  users, and this extra browser-enforced HTTPS policy is not a v1 completion
+  requirement. Revisit only if the owner changes that priority; do not include
+  `includeSubDomains` or preload without a separate review.
 
 ## Paid domain email and free service access — active post-v1 priority
 
@@ -24,6 +32,17 @@ its order alone does not define the release finish line.
   acceptance before enabling real charges. See the
   [paid email and free services developer/tester TODO](dev-testers/subscriptions-and-payments-todo.md)
   for implementation order and lifecycle checks.
+
+## Production media maintenance
+
+- [ ] Resume browser-ready playback copies for legacy local videos. The resumable
+  job state is saved at `MEDIA_DATA_DIR/backfill-local-playback-state.json`.
+  At 2:16 PM Eastern on November 30, the snapshot recorded 651 complete,
+  25 pending, zero failed, and four skipped. FFprobe confirmed all four skipped private sources contain audio
+  but no video stream. Only job state changed for those records; the original
+  files and catalog entries remain unchanged. The runner processes batches of
+  five and stops below 4 GiB free on `/`; root space was 6.0 GiB at the snapshot.
+  Progress and errors are recorded in `MEDIA_DATA_DIR/backfill-local-playback-run.log`.
 
 ## Visitor experience and engagement — 2026-10-19
 

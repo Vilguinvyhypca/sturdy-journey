@@ -1,6 +1,29 @@
-# Request and response hardening — first pass
+# Request and response hardening
 
-Development branch: `codex/v1-request-hardening`, based on the still-pending
+## Current status — November 30, 2026
+
+The focused request-hardening work for the supported local-storage application
+is merged and included in the production source verified on November 26. The
+review covered configured-origin checks for administrator mutations, bounded
+JSON parsing, browser upload content/size validation, response caching, baseline
+security headers, JSON-LD escaping, and the route authorization matrix. See the
+[v1 completion checklist](../v1-completion.md), [authorization evidence](media-authorization.md),
+and [production release checks](production-release-2026-11-16.md).
+
+The owner deferred HSTS as optional hardening; it is not a v1 release gate. The
+operator folder importer and disabled database, Blob, Mux, and external-provider
+paths are outside the supported local v1 audit. This source review is not a
+penetration test and does not verify Cloudflare edge rate-limit configuration.
+Application-level rate limiting for public read/download routes was not part of
+this work. Public and unlisted media remain retrievable by design; this is not a
+private-media authorization bypass. Bulk-download throttling is not a v1 gate
+for the current known-user audience.
+
+The implementation notes below preserve the state of each historical checkpoint
+when it was written. Their pending-review/deployment statements are superseded by
+this current status where they conflict.
+
+Historical development branch: `codex/v1-request-hardening`, based on the then-pending
 `codex/v1-poll-delete-limits` commit `e8dfc1b`. Neither branch is merged or deployed
 by this checkpoint. Review the hardening diff against its parent branch to keep
 the changes distinguishable.
