@@ -1,11 +1,11 @@
 # MediaSpace v1 completion checklist
 
-Plan established: 2026-10-18; production status and maintenance documentation
-reviewed: 2026-11-26. This is the working completion plan for the current
-self-hosted application. It supersedes the ordering of historical phases in
-`PROJECT_STATUS.md`; it does not certify unchecked work or authorize deployment.
+Plan established: 2026-10-18; completion evidence reconciled: 2026-11-30. This is
+the working completion plan for the current self-hosted application. It
+supersedes the ordering of historical phases in `PROJECT_STATUS.md`; it does not
+authorize deployment.
 
-## Current release status — 2026-11-26
+## Latest recorded production verification — 2026-11-26
 
 The production `current` symlink points to isolated release
 `20261125T231917135343Z-eebe6d1c`, built from main commit
@@ -39,19 +39,23 @@ New optional features do not extend this checklist automatically.
 
 These are starting points, not a fresh certification of every workflow:
 
-| Area | Evidence | Remaining verification |
+| Area | Evidence | Status / remaining scope |
 | --- | --- | --- |
-| Profile galleries and administration | `docs/operations/profile-galleries.md`, `src/lib/profiles.ts`, profile routes | Final public/admin walkthrough, including profile isolation |
-| Visibility and public filtering | `tests/profile-gallery.test.mjs`, local-media/playback/thumbnail authorization | Complete route-level access matrix below |
-| Catalog writes | `src/lib/db.ts`: serialized writes, atomic replacement, and per-profile duplicate check inside insertion; concurrency regression tests | App and maintained import commands now share a cross-process writer lock in development; see `operations/catalog-writes.md` |
-| Upload size and duration | Streaming 500 MB limit and FFprobe duration checks in `src/lib/local-storage.ts` | Development now rejects unreadable durations and files without real video tracks; browser processing failures are handled below |
-| Local playback and thumbnails | Converted playback copies, faststart, byte-range and playback tests; browser uploads now require successful nonempty conversion in development | Final new-upload and phone walkthrough; maintenance imports retain their separately documented original/retry behavior |
-| Provider records | `src/lib/media-storage.ts`, database storage transaction tests | Existing implementation supersedes the old task to design a record from scratch; database-backed profiles remain explicitly unsupported |
-| Recovery screens | Offline and Cloudflare regression suites; historical live outage evidence in project status | Final regression pass; do not repeat a live outage without an agreed window |
-| Branded video loader | Commit `e815595`, production release `20261018T170511790687Z-e8155951`; browser checks and user iPhone review | Include gallery and profile feed in final acceptance |
-| Releases and rollback | `docs/deployments.md`, six deployment tests, validated isolated loader release | Record final release identity and acceptance results |
+| Profile galleries and administration | [Desktop acceptance](operations/desktop-final-acceptance-2026-11-14.md) and [iPhone/Safari acceptance](operations/iphone-safari-acceptance-2026-11-15.md) | Final desktop and owner iPhone checks are recorded complete |
+| Visibility and public filtering | [Authorization matrix](operations/media-authorization.md), built-app checks, and November 26 production probes | Route matrix and public/private production checks recorded complete |
+| Catalog writes | [Writer contract](operations/catalog-writes.md), duplicate and cross-process regression coverage | Supported cooperating-writer limits are documented; not a crash-safe multi-file transaction |
+| Upload size, content and playback conversion | Browser upload validation and recovery regressions; included in the November 25 production source | Core browser-upload workflow accepted; maintenance folder-import behavior remains separate |
+| Local playback and thumbnails | Byte-range/playback coverage, device acceptance, and production access checks | Legacy playback-copy backfill remains maintenance work in the backlog |
+| Provider records | `src/lib/media-storage.ts` and storage transaction coverage | Local JSON/media is the supported production provider; disabled legacy providers are outside v1 |
+| Recovery screens | Offline and Cloudflare regression suites; historical outage record | Regression coverage exists; no new production outage is required for acceptance |
+| Branded video loader | Production release `20261018T170511790687Z-e8155951`; desktop and owner-reported iPhone review | Loader acceptance recorded complete, including its appearance during loading |
+| Releases and rollback | [`docs/deployments.md`](deployments.md), deployment checks, and [production release record](operations/production-release-2026-11-16.md) | Active release identity, rollback target, and public/private checks are recorded below |
 
-## Remaining application milestones, in order
+## Application milestones and completion evidence
+
+All in-scope v1 application milestones listed below are recorded complete. The
+separately owned DevOps recovery sign-off and optional backlog items do not block
+application completion.
 
 ### 1. Catalog and upload correctness
 
@@ -62,19 +66,20 @@ These are starting points, not a fresh certification of every workflow:
   `tests/local-upload-concurrency.test.mjs` using overlapping route requests, the
   real catalog implementation, and disposable original/thumbnail/playback files.
   Storage tests also cover concurrent duplicates, cross-profile reuse, legacy
-  default profiles, and successful writes after rejection. Implemented in
-  development; not yet deployed. Validation: all 105 tests in
+  default profiles, and successful writes after rejection. Included in the
+  production source verified November 26. Validation at the implementation
+  checkpoint: all 105 tests in
   `npm run test:storage`, targeted ESLint, TypeScript, and `git diff --check` passed.
-  Cross-process protection was added in development on 2026-10-20; see the writer
-  coordination item below. Older production code does not yet participate.
+  Cross-process protection was added on 2026-10-20; see the writer-model item
+  below. The production source was verified November 26.
 - [x] Test overlapping uploads, edits, imports, and deletion against the supported
   writer model. App media/profile writers, imports, profile assignment, and
   playback backfills now share a Linux flock before reading their mutable snapshot.
   Separate-process tests cover app edits/deletion/insertion alongside a real
   direct import, duplicate rejection, profile writes, contention, exceptions, and
   killed writers. See [writer rules and limitations](operations/catalog-writes.md).
-  This is implemented in development only and is not a crash-safe multi-file
-  transaction; old/custom writers must not bypass the protocol.
+  The supported production workflow uses this protocol. It is not a crash-safe
+  multi-file transaction; old/custom writers must not bypass the protocol.
 - [x] Resolve invalid-video acceptance for browser uploads: reject corrupt or
   unreadable files, absent/cover-art-only video tracks, and unknown/nonpositive
   duration; enforce the five-minute boundary and clean up rejected files before
@@ -82,9 +87,10 @@ These are starting points, not a fresh certification of every workflow:
   301-second videos, empty files, and acceptance at exactly 300 seconds. Probe
   edge-case tests cover unknown duration, cover art, and validator outages;
   existing storage tests cover streaming size limits and abort cleanup.
-  Implemented in development only. This is metadata validation, not proof of
-  successful full decoding; browser conversion failures are handled in the next
-  checklist item. The folder importer retains originals under its existing behavior. Validation:
+  Included in the production source verified November 26. This is metadata
+  validation, not proof of successful full decoding; browser conversion
+  failures are handled in the next checklist item. The folder importer retains
+  originals under its existing behavior. Validation:
   all 111 Node regressions, targeted ESLint, TypeScript, and diff checks passed.
 - [x] Make browser-upload playback-conversion failures visible and recoverable:
   a successful nonempty playback copy is now required before catalog insertion.
@@ -95,11 +101,12 @@ These are starting points, not a fresh certification of every workflow:
   cleanup failures are explicitly reported and logged for the administrator.
   Tests cover failed/empty/missing/killed converters, retry success, thumbnail
   failure, invalid HEIC cleanup, cancellation after processing, catalog-write
-  failure, cleanup failure, and preservation of existing files. Implemented in
-  development only. Maintenance imports retain originals privately, log processing
-  failures, exit nonzero, and retry conversion on rerun; these commands have not
-  been changed into the browser upload's reject-and-remove workflow. All 112 Node
-  regressions, targeted ESLint, TypeScript, and diff checks passed.
+  failure, cleanup failure, and preservation of existing files. The browser
+  upload fix is included in the production source verified November 26.
+  Maintenance imports retain originals privately, log processing failures, exit
+  nonzero, and retry conversion on rerun; these commands have not been changed
+  into the browser upload's reject-and-remove workflow. All 112 Node regressions,
+  targeted ESLint, TypeScript, and diff checks passed.
 
 ### 2. Access control and security
 
@@ -108,21 +115,21 @@ These are starting points, not a fresh certification of every workflow:
   trusted client identity behind Cloudflare, and normal administrator use.
   The experience-event endpoint already has a per-session limiter; this does not
   establish coverage of administrator routes.
-  Development now limits login attempts to 10/minute and authenticated local
-  uploads to 120/minute with persistent shared quotas. See
+  The active application limits login attempts to 10/minute and authenticated
+  local uploads to 120/minute with persistent shared quotas. See
   [administrator request limits](operations/admin-rate-limits.md) for the global
   policy, proxy-header tradeoff, and tests. The follow-up branch's private-photo
   status polling limit (600/minute), shared media/album deletion allowance
   (60/minute), and client Retry-After handling are merged into main. All 118 Node
   regressions, targeted lint, TypeScript, and diff checks passed at that checkpoint.
-  The general endpoint-security review below still covers other mutation paths;
-  inactive legacy cloud-upload creation is not a new local v1 blocker.
-- [ ] Audit request origins, input/file validation, response caching, security
+  Inactive legacy cloud-upload creation is outside the supported local v1 paths.
+- [x] Audit request origins, input/file validation, response caching, security
   headers, and JSON-LD serialization for the active local-storage paths. Record
   fixes and regression evidence; local media already has private/no-store and
   several security headers, so preserve existing protections. The focused
-  hardening checkpoints described below are merged and shipped; this item remains
-  open for a complete review of all active paths.
+  hardening checkpoints described below are merged and shipped. The active
+  local-storage path review is recorded in the
+  [request-hardening audit](operations/request-hardening.md).
   The first hardening pass on `codex/v1-request-hardening` fixes malformed media
   edit JSON, thumbnail cache lifetime, legacy video JSON-LD escaping, and baseline
   response headers. See [findings and open review work](operations/request-hardening.md).
@@ -133,8 +140,10 @@ These are starting points, not a fresh certification of every workflow:
   hosts. The theme-input/media-cache follow-up applies the JSON limit to theme
   PATCH and private/no-store to all handled media-list GET responses. These
   branches are merged into main and included in the November 17 production
-  release. See the findings document for tests and remaining scope. The full
-  input/cache audit remains open; the route authorization matrix below is complete.
+  release. HSTS is not required for the agreed v1 scope and is tracked as an
+  optional backlog item. This source review is not a penetration test, nor does
+  it verify Cloudflare edge rules or application-level public read/download
+  throttling. The route authorization matrix below is complete.
 - [x] Add route-level authorization tests for anonymous, administrator, and
   authenticated non-administrator sessions across media lists, individual pages,
   original bytes, converted playback, thumbnails, profile updates, uploads,
@@ -147,8 +156,7 @@ These are starting points, not a fresh certification of every workflow:
   [coverage and limits](operations/media-authorization.md). The November 5
   built-app HTTP check covered runtime caching and GET/HEAD/range behavior; the
   November 14 desktop walkthrough and November 15–16 owner-reported iPhone checks
-  complete the documented local v1 acceptance. The broader input/cache audit in
-  the preceding item remains open.
+  complete the documented local v1 acceptance.
   A [desktop browser review on October 24](operations/browser-access-review-2026-10-24.md)
   verified disposable-video visibility transitions, sign-out denial, byte ranges,
   runtime HEAD responses, basic playback and deletion against development source
@@ -162,23 +170,25 @@ These are starting points, not a fresh certification of every workflow:
   management controls, and a clear profile context. Verify phone and desktop
   layouts and keyboard access; public visitors must not receive management UI.
   Completed in the [November 7 administrator mode review](operations/admin-mode-review-2026-11-07.md)
-  on `codex/admin-mode-indicator`; production deployment is separate.
+  on `codex/admin-mode-indicator`; included in the production source verified
+  November 26.
 
 ### 4. Application maintenance and documentation
 
 - [x] Record administrator changes and important application failures with enough
   context to diagnose them, without logging passwords, session tokens, or private
   file contents. Define retention and how the operator reviews failures.
-  Implemented in development on `codex/admin-operation-logging`: local catalog,
-  profile and theme changes; safe handled-failure records; Next's Node
+  Implemented on `codex/admin-operation-logging` and merged in PR #39: local
+  catalog, profile and theme changes; safe handled-failure records; Next's Node
   request-error hook; 30-date retention and a 5 MiB/day file cap. See
   [coverage, operator review and limits](operations/operation-logging.md).
-  Current isolated-branch validation: 153 Node tests, 12 Python tests, lint
+  Implementation-checkpoint validation: 153 Node tests, 12 Python tests, lint
   (zero errors/five existing warnings), and the production-mode build/TypeScript
   passed. The earlier 185-check isolated HTTP run belongs to the original
-  development checkpoint and has not been repeated on this branch.
-  Logging is best-effort, not transactional or tamper-proof. Production deployment
-  remains a separate step; this does not certify capture of every process crash.
+  development checkpoint; later production access verification is recorded below.
+  Logging is best-effort, not transactional or tamper-proof. It is included in the
+  production source verified November 26; this does not certify capture of every
+  process crash.
 - [x] Document the local catalog as the current production source of truth,
   its supported writer model, and the supported storage/provider combinations.
   Reconcile Prisma/runtime SQL documentation for retained legacy support; a Neon
@@ -186,8 +196,8 @@ These are starting points, not a fresh certification of every workflow:
   and [writer contract](operations/catalog-writes.md) describe local JSON/media
   as current production, the cooperating-writer limits, and optional database,
   Blob, Mux, and external-URL records. Prisma is documented as schema reference;
-  runtime SQL is not a Prisma migration workflow. Verified against the active
-  November 6 release on November 8.
+  runtime SQL is not a Prisma migration workflow. Production configuration was
+  most recently checked in the November 26 release verification above.
 - [x] Update README and project status to reflect local production and the
   current release workflow; mark historical Vercel/Mux instructions explicitly.
   Confirm the active traffic-report schedule/recipients and diagnostics in the
@@ -267,7 +277,11 @@ See the existing operations proposals for the historical recovery scope.
 Required fixes discovered during acceptance remain required. Changes to product
 scope should be recorded explicitly rather than inferred from the optional backlog.
 
-## Latest development acceptance evidence
+## Historical development checkpoints
+
+The following entries are retained as development history. Statements that work
+is pending are superseded by the current checklist and the later acceptance and
+release records linked above.
 
 [October 25 photo browser review](operations/photo-browser-review-2026-10-25.md):
 disposable PNG upload, duplicate rejection, private/unlisted/public transitions,
