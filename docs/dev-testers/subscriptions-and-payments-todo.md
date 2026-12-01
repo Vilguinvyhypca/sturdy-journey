@@ -51,6 +51,29 @@ repository and verify its current API before implementing the MediaSpace client.
   member accounts.
 - [ ] Select the payment provider independently of the mailbox host and verify
   hosted checkout, signed webhooks, refunds, and sandbox support.
+- Provider comparison — November 30, 2026 (research only; no provider selected):
+  - **Stripe Checkout** is the leading option if members should pay by card.
+    Use one-time Checkout (`mode=payment`), do not collect/store payment methods
+    for future charges, and provision only from verified server-side webhook
+    events. Stripe's published standard U.S. online card rate is 2.9% + 30¢ per
+    successful charge; confirm current account-specific rates before launch.
+  - **BTCPay Server** is the crypto-only candidate if the owner wants to accept
+    cryptocurrency directly. Its Greenfield API supports invoice creation and
+    webhooks, but the operator must host and maintain the service and manage
+    wallet/settlement operations. This adds operational work while the mailbox
+    host and available storage capacity are still unresolved.
+  - **PayPal Orders API** supports one-time capture and payment webhooks. PayPal
+    also documents a crypto checkout option, but account and regional eligibility
+    should be confirmed before treating it as available.
+  - Recommendation: keep Stripe Checkout and BTCPay as the two finalists. Start
+    with Stripe sandbox if card payment is acceptable; use BTCPay only if
+    crypto-only is a firm requirement and its hosting/operations are approved.
+    This recommendation does not override the owner's provider choice.
+  - Primary references: [Stripe Checkout fulfillment](https://docs.stripe.com/payments/existing-customers?platform=web&ui=stripe-hosted),
+    [Stripe pricing](https://stripe.com/pricing),
+    [BTCPay Greenfield API](https://docs.btcpayserver.org/API/Greenfield/v1/),
+    [PayPal Orders API](https://developer.paypal.com/whats-an-order/), and
+    [PayPal crypto checkout](https://developer.paypal.com/platforms/checkout/apm/crypto/orders-api/).
 - [ ] Define price, currency, the period covered by each manual payment,
   cancellation, failed payment, grace period, refunds, and what happens to
   service access after the paid period ends. Automatic recurring charges are not
