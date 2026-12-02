@@ -35,14 +35,14 @@ its order alone does not define the release finish line.
 
 ## Production media maintenance
 
-- [ ] Resume browser-ready playback copies for legacy local videos. The resumable
-  job state is saved at `MEDIA_DATA_DIR/backfill-local-playback-state.json`.
-  At 2:16 PM Eastern on November 30, the snapshot recorded 651 complete,
-  25 pending, zero failed, and four skipped. FFprobe confirmed all four skipped private sources contain audio
-  but no video stream. Only job state changed for those records; the original
-  files and catalog entries remain unchanged. The runner processes batches of
-  five and stops below 4 GiB free on `/`; root space was 6.0 GiB at the snapshot.
-  Progress and errors are recorded in `MEDIA_DATA_DIR/backfill-local-playback-run.log`.
+- [x] Generate browser-ready playback copies for legacy local videos. The
+  resumable job at `MEDIA_DATA_DIR/backfill-local-playback-state.json` completed
+  on November 30: 676 complete, zero pending, zero failed, and four skipped.
+  FFprobe confirmed the skipped private sources contain audio but no video
+  stream; their originals and catalog entries remain unchanged. The final batch
+  completed at 2:21 PM Eastern. Root disk space was 6.0 GiB, 95% used; capacity
+  expansion remains a separate DevOps follow-up. Progress is recorded in
+  `MEDIA_DATA_DIR/backfill-local-playback-run.log`.
 
 ## Visitor experience and engagement — 2026-10-19
 
