@@ -37,6 +37,19 @@ async function write(request: Request, update: boolean) {
   }
   if (update && (typeof body.id !== "string" || !body.id)) return Response.json({ error: "Choose a profile." }, { status: 400, headers });
   try {
+    const isAvatarOnlyUpdate = update && Object.keys(body).every((key) => key === "id" || key === "avatarMediaId");
+    if (isAvatarOnlyUpdate) {
+      const profileId = body.id as string;
+      const existing = (await readProfiles()).find((profile) => profile.id === profileId);
+      if (!existing) return Response.json({ error: "Profile not found." }, { status: 404, headers });
+      if (typeof body.avatarMediaId !== "string" || body.avatarMediaId.length > 2_048) return Response.json({ error: "Choose a profile photo or clear the selection." }, { status: 400, headers });
+      if (body.avatarMediaId) {
+        const photo = (await readMedia()).find((item) => item.id === body.avatarMediaId);
+        if (!photo || photo.type !== "photo" || photo.visibility !== "public" || mediaProfileId(photo) !== profileId || !photo.id.startsWith("local:")) throw new ProfileInputError("Choose a public local photo belonging to this profile.");
+      }
+      const profile = await saveProfile({ ...existing, avatarMediaId: body.avatarMediaId }, profileId);
+      return Response.json({ profile }, { headers });
+    }
     if (body.avatarMediaId) {
       const photo = (await readMedia()).find((item) => item.id === body.avatarMediaId);
       if (!update || !photo || photo.type !== "photo" || photo.visibility !== "public" || mediaProfileId(photo) !== body.id || !photo.id.startsWith("local:")) throw new ProfileInputError("Choose a public local photo belonging to this profile.");
