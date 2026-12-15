@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Profile } from "@/lib/profile-types";
 
@@ -46,7 +47,7 @@ export function ProfileForm({ profile, photos = [] }: { profile?: Profile; photo
     <label className="block font-semibold">Social handle<input name="handle" maxLength={100} defaultValue={profile?.handle} placeholder="@jane" className={fieldClass} /></label>
     <label className="block font-semibold">Biography<textarea name="bio" maxLength={1000} rows={4} defaultValue={profile?.bio} className={fieldClass} /></label>
     <label className="block font-semibold">Social links<textarea name="socialLinks" rows={3} defaultValue={profile?.socialLinks.join("\n")} placeholder="https://www.instagram.com/your-profile/" className={fieldClass} /><span className="text-sm font-normal text-slate-500">One HTTPS link per line, up to eight.</span></label>
-    {profile && <label className="block font-semibold">Profile photo<select name="avatarMediaId" defaultValue={photos.some((photo) => photo.id === profile.avatarMediaId) ? profile.avatarMediaId : ""} className={fieldClass}><option value="">Use initials</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.title}</option>)}</select><span className="text-sm font-normal text-slate-500">Upload a photo to this profile and make it public to use it here.</span></label>}
+    {profile && <div className="block font-semibold"><label htmlFor="profile-photo">Profile photo</label><select id="profile-photo" name="avatarMediaId" defaultValue={photos.some((photo) => photo.id === profile.avatarMediaId) ? profile.avatarMediaId : ""} className={fieldClass}><option value="">Use initials</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.title}</option>)}</select><span className="mt-1 block text-sm font-normal text-slate-500">Choose a public photo already uploaded to this profile.</span><Link href={`/admin/profiles/${profile.slug}#profile-media-library`} className="mt-2 inline-flex rounded-lg border border-indigo-300 px-3 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-50">Upload a profile photo ↓</Link><span className="mt-2 block text-sm font-normal text-slate-500">After uploading, make the photo public, then return here and select it.</span></div>}
     {saved && <p role="status" className="text-emerald-700">Profile saved.</p>}
     {error && <p role="alert" className="text-rose-700">{error}</p>}
     <button disabled={saving} className="rounded-xl bg-indigo-600 px-5 py-3 font-bold text-white disabled:opacity-50">{saving ? "Saving…" : profile ? "Save profile" : "Create profile"}</button>
