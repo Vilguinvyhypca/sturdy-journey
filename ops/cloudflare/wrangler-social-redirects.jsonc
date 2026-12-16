@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mediaspace-social-redirects",
+  "main": "social-redirects.mjs",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": false,
+  "account_id": "9afebf2e437a76d70fa9a90d9ca6a9d1",
+  "routes": [
+    { "pattern": "go.hymecymeyseh.fun", "custom_domain": true }
+  ],
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "9afebf2e437a76d70fa9a90d9ca6a9d1",
+    "ANALYTICS_DATASET": "social_redirects"
+  },
+  "analytics_engine_datasets": [
+    { "binding": "REDIRECT_ANALYTICS", "dataset": "social_redirects" }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 0.1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
+}
