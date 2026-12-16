@@ -17,6 +17,8 @@
     "cloudflare:login": "npm --prefix ops/cloudflare exec -- wrangler login",
     "cloudflare:preview": "npm run cloudflare:prepare && npm --prefix ops/cloudflare exec -- wrangler dev --config ops/cloudflare/wrangler.jsonc",
     "cloudflare:deploy": "npm run cloudflare:prepare && npm --prefix ops/cloudflare exec -- wrangler deploy --config ops/cloudflare/wrangler.jsonc --env production",
+    "cloudflare:social-redirects:preview": "npm --prefix ops/cloudflare exec -- wrangler dev --config ops/cloudflare/wrangler-social-redirects.jsonc",
+    "cloudflare:social-redirects:deploy": "npm --prefix ops/cloudflare exec -- wrangler deploy --config ops/cloudflare/wrangler-social-redirects.jsonc",
     "test:cloudflare": "node --test tests/cloudflare-fallback.test.mjs"
   },
   "dependencies": {
