@@ -54,8 +54,8 @@ only used server-side and must never be exposed to the browser.
 Use the pinned Wrangler dependency under `ops/cloudflare`:
 
 ```sh
-npm --prefix ops/cloudflare exec -- wrangler dev --config wrangler-social-redirects.jsonc
-npm --prefix ops/cloudflare exec -- wrangler deploy --config wrangler-social-redirects.jsonc
+npm --prefix ops/cloudflare exec -- wrangler dev --config ops/cloudflare/wrangler-social-redirects.jsonc
+npm --prefix ops/cloudflare exec -- wrangler deploy --config ops/cloudflare/wrangler-social-redirects.jsonc
 ```
 
 Do not deploy until the Access application, required secrets, and test results
