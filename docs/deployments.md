@@ -78,6 +78,17 @@ the checkout's `.env.local` for development. Do not copy production credentials
 back into the development environment. Release environment snapshots are private
 files, excluded from Git. Keep production data and media paths absolute.
 
+The social redirect analytics page at `/admin/social-redirects` uses the
+existing MediaSpace administrator login and session. Its Cloudflare Analytics
+Engine query runs on the MediaSpace server. For production reporting, add
+`CLOUDFLARE_ANALYTICS_API_TOKEN` to the production environment with a custom
+Cloudflare API token limited to `Account Analytics Read` for the account that
+owns `go.hymecymeyseh.fun`. Keep the token out of `.env.local`, browser code,
+Git, and chat; it is only needed by the server. No Cloudflare Access login or
+Cloudflare password collection is part of the user-facing flow. If the token is
+not configured, the page remains behind MediaSpace admin login and reports that
+analytics are unavailable.
+
 ```bash
 systemctl --user status mediaspace.service mediaspace-dev.service
 journalctl --user -u mediaspace.service -n 60 --no-pager

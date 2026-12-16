@@ -17,22 +17,20 @@ destination or host.
 
 Non-secret settings are in `../wrangler-social-redirects.jsonc`.
 
-Set these values with Wrangler before deployment:
+Set this value with Wrangler before deployment:
 
 - Secret `REPEAT_HASH_SECRET`: random private key for daily rotating HMACs used
   to estimate repeat clicks. The source IP and user-agent are only used in
   memory to make this daily pseudonym; neither raw value is stored.
-- Secret `ANALYTICS_API_TOKEN`: Cloudflare account analytics read token for
-  the private dashboard query.
-- Variable `CF_ACCESS_TEAM_DOMAIN`: full `https://<team>.cloudflareaccess.com`
-  issuer URL.
-- Variable `CF_ACCESS_AUD`: audience tag for the Cloudflare Access application.
-- Variable `ADMIN_EMAIL`: exact email address allowed to view the dashboard.
 
-Configure a Cloudflare Access self-hosted application for
-`go.hymecymeyseh.fun/admin*` and an allow policy for the administrator before
-deployment. The Worker also validates the signed Access JWT, issuer, audience,
-expiration, and email and fails closed if settings are missing or invalid.
+The analytics dashboard is part of MediaSpace at
+`https://hymecymeyseh.fun/admin/social-redirects`. It uses the existing
+MediaSpace administrator sign-in and session. The `go` Worker does not serve a
+login page or dashboard, and no Cloudflare Access application is needed for
+this feature. MediaSpace queries Cloudflare's Analytics Engine SQL API from the
+server using `CLOUDFLARE_ANALYTICS_API_TOKEN`; configure that secret in the
+MediaSpace production environment with the `Account Analytics Read` permission.
+Never put that token in the Worker, browser code, Git, or chat.
 
 ## Analytics and privacy
 
@@ -45,9 +43,8 @@ estimates, and crawler/link-preview classification is heuristic. The analytics
 write is separate from the redirect response; dashboard access and analytics
 query failures do not affect redirects.
 
-The private dashboard is served at `/admin` on the same hostname. It requires
-both Cloudflare Access and valid Worker-side JWT verification. Its API token is
-only used server-side and must never be exposed to the browser.
+Only redirect events are written by the Worker. The dashboard query token is
+used only by the MediaSpace server and must never be exposed to the browser.
 
 ## Development and deployment
 
@@ -58,6 +55,6 @@ npm --prefix ops/cloudflare exec -- wrangler dev --config ops/cloudflare/wrangle
 npm --prefix ops/cloudflare exec -- wrangler deploy --config ops/cloudflare/wrangler-social-redirects.jsonc
 ```
 
-Do not deploy until the Access application, required secrets, and test results
-are reviewed. The custom domain will create/update
+Do not deploy until the required Worker secret and MediaSpace production API
+token are configured and the change is reviewed. The custom domain will create/update
 Cloudflare DNS and TLS configuration for the `go` hostname.
