@@ -6,12 +6,12 @@ This Worker serves the `/go/{platform}` short links on the dedicated
 
 ## Redirect destinations
 
-The allowlisted destinations are fixed in `../social-redirects.mjs` and match
-the current links on `minamigessel.com`: Instagram `itskanaekase`, GitHub,
-Dailymotion, LiveJournal, Dribbble, SoundCloud, and the Steam profile. The
-Worker validates every target against its platform hostname allowlist. Change
-destinations through a reviewed code change; request input can never select a
-destination or host.
+The allowlisted destinations are fixed in `../social-redirects.mjs`: Instagram
+`itskanae_kase`, GitHub, Dailymotion, LiveJournal, Dribbble, SoundCloud, and the
+Steam profile. These short links can be placed on any site; the Worker validates
+every target against its platform hostname allowlist. Change destinations
+through a reviewed code change; request input can never select a destination or
+host.
 
 ## Required runtime settings
 
