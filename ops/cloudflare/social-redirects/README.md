@@ -14,7 +14,7 @@ a three-second countdown. **Continue to [platform]** is available immediately;
 to load, the Worker continues to the selected social profile promptly.
 
 The ten platform routes are fixed in `../social-redirects.mjs`. Instagram
-randomly selects one of five curated accounts on each visit. All candidate
+randomly selects one of 27 curated accounts on each visit. All candidate
 destinations are checked against the platform hostname allowlist; request input
 can never select a destination or host. Known link-preview crawlers bypass the
 human interstitial and go directly to the selected allowlisted destination.
