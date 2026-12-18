@@ -13,8 +13,8 @@ a three-second countdown. **Continue to [platform]** is available immediately;
 **Explore Gallery** cancels the countdown. If the photo fails or takes too long
 to load, the Worker continues to the selected social profile promptly.
 
-The nine platform destinations are fixed in `../social-redirects.mjs`,
-including Instagram `itskanae_kase`. Request input can never select a
+The ten platform destinations are fixed in `../social-redirects.mjs`,
+including Instagram `its.kanae_kase`. Request input can never select a
 destination or host. Known link-preview crawlers bypass the human interstitial
 and go directly to the allowlisted destination.
 
