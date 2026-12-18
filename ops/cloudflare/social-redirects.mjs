@@ -354,7 +354,7 @@ export default {
       return handleEvent(request, env);
     }
     if (request.method !== "GET" && request.method !== "HEAD") return errorResponse(405, "Method not allowed");
-    const match = /^\/go\/([a-z]+)\/?$/.exec(url.pathname);
+    const match = /^\/go\/([a-z0-9]+)\/?$/.exec(url.pathname);
     if (!match || !PLATFORMS.has(match[1])) return errorResponse(404, "Redirect not found");
 
     const platform = match[1];
