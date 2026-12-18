@@ -12,7 +12,35 @@ const PLATFORMS = new Map([
 ]);
 
 const DESTINATIONS = new Map([
-  ["instagram", "https://www.instagram.com/its.kanae_kase/"],
+  ["instagram", [
+    "https://www.instagram.com/loneliness_sweeti/",
+    "https://www.instagram.com/stickyricesana/",
+    "https://www.instagram.com/kyuwonorkyuon/",
+    "https://www.instagram.com/lintorious/",
+    "https://www.instagram.com/iamsarahkim/",
+    "https://www.instagram.com/shannon_nigaa/",
+    "https://www.instagram.com/miguel_es19/",
+    "https://www.instagram.com/asharamkushwah68/",
+    "https://www.instagram.com/deepicone/",
+    "https://www.instagram.com/shivam_prjapti_8/",
+    "https://www.instagram.com/seventh_mix/",
+    "https://www.instagram.com/alanlovefilm2020/",
+    "https://www.instagram.com/kazuyatokorodani/",
+    "https://www.instagram.com/mebilxusan/",
+    "https://www.instagram.com/throneborn/",
+    "https://www.instagram.com/madden27legends/",
+    "https://www.instagram.com/khmer_talk/",
+    "https://www.instagram.com/feflat5944/",
+    "https://www.instagram.com/john.aguilera.56/",
+    "https://www.instagram.com/kensuke.pp/",
+    "https://www.instagram.com/jenna8833/",
+    "https://www.instagram.com/amitchell84/",
+    "https://www.instagram.com/emberwildeplays/",
+    "https://www.instagram.com/craig_dejean/",
+    "https://www.instagram.com/hera_voca/",
+    "https://www.instagram.com/alissade/",
+    "https://www.instagram.com/asgharfouladi4424/",
+  ]],
   ["github", "https://github.com/minamigess3l"],
   ["dailymotion", "https://www.dailymotion.com/user/minamigessel01"],
   ["livejournal", "https://minamigessel.livejournal.com"],
@@ -75,13 +103,22 @@ function getDestination(platform) {
   const raw = DESTINATIONS.get(platform);
   const config = PLATFORMS.get(platform);
   if (!raw || !config) return null;
-  try {
-    const target = new URL(raw);
-    if (target.protocol !== "https:" || !config.hosts.has(target.hostname.toLowerCase()) || target.username || target.password) return null;
-    return target.toString();
-  } catch {
-    return null;
-  }
+  const candidates = Array.isArray(raw) ? raw : [raw];
+  const targets = candidates.map((candidate) => {
+    try {
+      const target = new URL(candidate);
+      if (target.protocol !== "https:" || !config.hosts.has(target.hostname.toLowerCase()) || target.username || target.password) return null;
+      return target.toString();
+    } catch {
+      return null;
+    }
+  });
+  if (targets.some((target) => !target) || !targets.length) return null;
+  if (targets.length === 1) return targets[0];
+  const max = Math.floor(0x1_0000_0000 / targets.length) * targets.length;
+  const random = new Uint32Array(1);
+  do crypto.getRandomValues(random); while (random[0] >= max);
+  return targets[random[0] % targets.length];
 }
 
 async function writeEvent(env, context, eventType) {
