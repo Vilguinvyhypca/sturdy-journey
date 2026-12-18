@@ -1,50 +1,58 @@
 # Social redirect Worker
 
-This Worker serves the `/go/{platform}` short links on the dedicated
-`go.hymecymeyseh.fun` hostname. It is a separate deployment from
-`mediaspace-fallback` and never forwards requests to the MediaSpace origin.
+This Worker serves `/go/{platform}` on `go.hymecymeyseh.fun`. Social icons on
+the brand landing page can link to these stable short URLs. The Worker is
+separate from `mediaspace-fallback`.
 
-## Redirect destinations
+## Visitor flow
 
-The allowlisted destinations are fixed in `../social-redirects.mjs` and match
-the current links on `minamigessel.com`: Instagram `itskanaekase`, GitHub,
-Dailymotion, LiveJournal, Dribbble, SoundCloud, and the Steam profile. The
-Worker validates every target against its platform hostname allowlist. Change
-destinations through a reviewed code change; request input can never select a
-destination or host.
+For a human visitor, the Worker displays a branded preview page with a random
+photo from the configured MediaSpace profile. Only public photos are eligible;
+private, unlisted, and other-profile media are excluded. The photo appears above
+a three-second countdown. **Continue to [platform]** is available immediately;
+**Explore Gallery** cancels the countdown. If the photo fails or takes too long
+to load, the Worker continues to the selected social profile promptly.
+
+The nine platform destinations are fixed in `../social-redirects.mjs`,
+including Instagram `itskanae_kase`. Request input can never select a
+destination or host. Known link-preview crawlers bypass the human interstitial
+and go directly to the allowlisted destination.
 
 ## Required runtime settings
 
-Non-secret settings are in `../wrangler-social-redirects.jsonc`.
+Non-secret Worker settings are in `../wrangler-social-redirects.jsonc`:
 
-Set this value with Wrangler before deployment:
+- `MEDIA_ORIGIN`: fixed MediaSpace origin used for preview metadata and images.
+- `GALLERY_PATH`: profile gallery opened by **Explore Gallery**.
+- Secret `REPEAT_HASH_SECRET`: private key for daily rotating HMAC visitor IDs.
+  Source IP and user-agent are used only in memory to create the pseudonym.
 
-- Secret `REPEAT_HASH_SECRET`: random private key for daily rotating HMACs used
-  to estimate repeat clicks. The source IP and user-agent are only used in
-  memory to make this daily pseudonym; neither raw value is stored.
+In the MediaSpace production environment, set
+`SOCIAL_PREVIEW_PROFILE_ID=minamigessel`. The MediaSpace image endpoint checks
+the media item's current profile and public visibility on every request. It
+generates and serves a bounded WebP thumbnail instead of the original photo.
 
-The analytics dashboard is part of MediaSpace at
-`https://hymecymeyseh.fun/admin/social-redirects`. It uses the existing
-MediaSpace administrator sign-in and session. The `go` Worker does not serve a
-login page or dashboard, and no Cloudflare Access application is needed for
-this feature. MediaSpace queries Cloudflare's Analytics Engine SQL API from the
-server using `CLOUDFLARE_ANALYTICS_API_TOKEN`; configure that secret in the
-MediaSpace production environment with the `Account Analytics Read` permission.
-Never put that token in the Worker, browser code, Git, or chat.
+The analytics dashboard is at
+`https://hymecymeyseh.fun/admin/social-redirects` and uses the existing
+MediaSpace administrator sign-in. MediaSpace queries Cloudflare Analytics
+Engine from the server using `CLOUDFLARE_ANALYTICS_API_TOKEN` with
+`Account Analytics Read`. Keep that token out of the Worker, browser code, Git,
+and chat. No Cloudflare Access login is used for this feature.
 
 ## Analytics and privacy
 
-Click events go to the separate `social_redirects` Workers Analytics Engine
-dataset. The event records platform, referrer hostname, country code, coarse
-device class, traffic class (human, known crawler, or known link preview), and
-a daily rotating pseudonymous identifier. It does not retain raw IP addresses,
-full user-agent strings, referrer paths, or query strings. Repeat counts are
-estimates, and crawler/link-preview classification is heuristic. The analytics
-write is separate from the redirect response; dashboard access and analytics
-query failures do not affect redirects.
+Events are written to the separate `social_redirects` Workers Analytics Engine
+dataset. Event types distinguish rendered previews, manual Continue clicks,
+automatic redirects, gallery clicks, preview errors, and crawler bypasses.
+Records include platform, preview media ID, referrer hostname, country, coarse
+device class, traffic class, and a daily rotating pseudonymous ID. They do not
+include raw IP addresses, full user-agent strings, referrer paths, or query
+strings. Repeat counts are estimates. An outbound event indicates an attempt;
+it cannot confirm that the social platform loaded.
 
-Only redirect events are written by the Worker. The dashboard query token is
-used only by the MediaSpace server and must never be exposed to the browser.
+The Worker briefly caches only the list of eligible photo IDs. The photo
+endpoint rechecks visibility before serving and is not shared-cached, so
+changing a photo to private takes effect immediately.
 
 ## Development and deployment
 
@@ -55,6 +63,6 @@ npm --prefix ops/cloudflare exec -- wrangler dev --config ops/cloudflare/wrangle
 npm --prefix ops/cloudflare exec -- wrangler deploy --config ops/cloudflare/wrangler-social-redirects.jsonc
 ```
 
-Do not deploy until the required Worker secret and MediaSpace production API
-token are configured and the change is reviewed. The custom domain will create/update
-Cloudflare DNS and TLS configuration for the `go` hostname.
+Do not deploy until the Worker secret, MediaSpace production API token,
+`SOCIAL_PREVIEW_PROFILE_ID`, and implementation review are complete. The custom
+domain binds the `go` hostname to this Worker.

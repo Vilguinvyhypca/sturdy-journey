@@ -7,6 +7,7 @@ import { isAbsolute, join, relative } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { MediaStorageRecord } from "./media-storage";
+import sharp from "sharp";
 
 export const usesLocalStorage = process.env.MEDIA_UPLOAD_PROVIDER === "local";
 export const maximumLocalUploadBytes = 500 * 1024 * 1024;
@@ -167,6 +168,55 @@ export async function deleteStoredLocalMedia(key: string) {
   await unlink(`${await objectPath(key)}.web.mp4`).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
   });
+  await unlink(`${await objectPath(key)}.social.webp`).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+}
+
+export async function generateLocalSocialPhotoPreview(key: string) {
+  if (!/\.(jpg|png|gif|webp|avif)$/i.test(key)) throw new Error("Not a supported local photo.");
+  const source = await objectPath(key);
+  const destination = `${source}.social.webp`;
+  try {
+    const existing = await stat(destination);
+    if (existing.isFile() && existing.size > 0) return;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+
+  const temporary = `${destination}.${randomUUID()}.tmp.webp`;
+  try {
+    await sharp(source, { limitInputPixels: maximumLocalImagePixels })
+      .rotate()
+      .resize({ width: 720, height: 720, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 68, effort: 4 })
+      .toFile(temporary);
+    await rename(temporary, destination);
+  } catch (error) {
+    await unlink(temporary).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function localSocialPhotoPreviewResponse(key: string) {
+  await generateLocalSocialPhotoPreview(key);
+  const file = await open(`${await objectPath(key)}.social.webp`, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const fileStat = await file.stat();
+    if (!fileStat.isFile()) throw new Error("Not a social preview image.");
+    return new Response(Readable.toWeb(file.createReadStream({ autoClose: true })) as ReadableStream, {
+      headers: {
+        "Content-Type": "image/webp",
+        "Content-Length": String(fileStat.size),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-site",
+      },
+    });
+  } catch (error) {
+    await file.close().catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function generateLocalThumbnail(key: string) {
