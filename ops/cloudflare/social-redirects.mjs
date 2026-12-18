@@ -8,6 +8,7 @@ const PLATFORMS = new Map([
   ["steam", { label: "Steam", hosts: new Set(["steamcommunity.com", "www.steamcommunity.com"]) }],
   ["pinterest", { label: "Pinterest", hosts: new Set(["pinterest.com", "www.pinterest.com"]) }],
   ["9gag", { label: "9GAG", hosts: new Set(["9gag.com", "www.9gag.com"]) }],
+  ["giphy", { label: "Giphy", hosts: new Set(["giphy.com", "www.giphy.com"]) }],
 ]);
 
 const DESTINATIONS = new Map([
@@ -20,6 +21,7 @@ const DESTINATIONS = new Map([
   ["steam", "https://steamcommunity.com/profiles/76561198590080758/"],
   ["pinterest", "https://www.pinterest.com/minamigessel0812/_profile/"],
   ["9gag", "https://9gag.com/u/minamigessel"],
+  ["giphy", "https://giphy.com/channel/minamigessel"],
 ]);
 
 const PREVIEW_AGENT = /facebookexternalhit|twitterbot|slackbot|discordbot|whatsapp|telegrambot|linkedinbot|pinterest|embedly|iframely|skypeuripreview|applebot/i;
