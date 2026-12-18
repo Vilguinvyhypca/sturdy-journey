@@ -89,6 +89,14 @@ Cloudflare password collection is part of the user-facing flow. If the token is
 not configured, the page remains behind MediaSpace admin login and reports that
 analytics are unavailable.
 
+The social preview API uses `SOCIAL_PREVIEW_PROFILE_ID` to select the brand
+profile's public photos. Set it to `minamigessel` in the production environment.
+The Worker serves `/go/{platform}` interstitials from `go.hymecymeyseh.fun`,
+loads a small optimized public photo from MediaSpace, then offers Continue and
+Explore Gallery with a three-second countdown. The photo endpoint rechecks
+profile ownership and public visibility on every request; private and unlisted
+media are never eligible.
+
 ```bash
 systemctl --user status mediaspace.service mediaspace-dev.service
 journalctl --user -u mediaspace.service -n 60 --no-pager

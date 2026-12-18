@@ -13,7 +13,7 @@ const codes = new Set(["ENOSPC", "EACCES", "EPERM", "EROFS", "ENOENT", "EIO", "E
 const errorNames = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "AbortError", "LocalUploadError", "DuplicateMediaError", "ProfileInputError"]);
 const fields = new Set(["title", "description", "visibility", "profileId", "name", "bio", "handle", "socialLinks", "avatarMediaId", "theme"]);
 const routes = new Set(["/", "/admin", "/admin/experience", "/admin/profiles", "/admin/profiles/[slug]", "/p/[slug]", "/photos", "/photos/[id]", "/videos", "/videos/[id]", "/feed", "/profiles", "/albums", "/albums/[id]",
-  "/api/media", "/api/profiles", "/api/settings", "/api/local-upload", "/api/local-media", "/api/local-playback", "/api/local-thumbnail", "/api/experience", "/api/upload-config", "/api/health", "/api/auth/[...nextauth]"]);
+  "/api/media", "/api/profiles", "/api/settings", "/api/local-upload", "/api/local-media", "/api/local-playback", "/api/local-thumbnail", "/api/social-preview", "/api/social-preview-image", "/api/experience", "/api/upload-config", "/api/health", "/api/auth/[...nextauth]"]);
 let pending = Promise.resolve();
 
 function safeEvent(action, details = {}, error) {

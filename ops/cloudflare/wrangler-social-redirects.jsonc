@@ -10,7 +10,9 @@
   ],
   "vars": {
     "CLOUDFLARE_ACCOUNT_ID": "9afebf2e437a76d70fa9a90d9ca6a9d1",
-    "ANALYTICS_DATASET": "social_redirects"
+    "ANALYTICS_DATASET": "social_redirects",
+    "MEDIA_ORIGIN": "https://hymecymeyseh.fun",
+    "GALLERY_PATH": "/p/minamigessel"
   },
   "analytics_engine_datasets": [
     { "binding": "REDIRECT_ANALYTICS", "dataset": "social_redirects" }
