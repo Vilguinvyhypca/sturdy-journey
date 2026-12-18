@@ -14,7 +14,7 @@ const PLATFORMS = new Map([
 const DESTINATIONS = new Map([
   ["instagram", "https://www.instagram.com/its.kanae_kase/"],
   ["github", "https://github.com/minamigessel"],
-  ["dailymotion", "https://www.dailymotion.com/minamigessel"],
+  ["dailymotion", "https://www.dailymotion.com/user/minamigessel01"],
   ["livejournal", "https://minamigessel.livejournal.com"],
   ["dribbble", "https://dribbble.com/minamigessel"],
   ["soundcloud", "https://soundcloud.com/minamigessel"],
