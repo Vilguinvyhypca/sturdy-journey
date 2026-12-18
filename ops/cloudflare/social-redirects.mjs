@@ -12,7 +12,13 @@ const PLATFORMS = new Map([
 ]);
 
 const DESTINATIONS = new Map([
-  ["instagram", "https://www.instagram.com/its.kanae_kase/"],
+  ["instagram", [
+    "https://www.instagram.com/loneliness_sweeti/",
+    "https://www.instagram.com/stickyricesana/",
+    "https://www.instagram.com/kyuwonorkyuon/",
+    "https://www.instagram.com/lintorious/",
+    "https://www.instagram.com/iamsarahkim/",
+  ]],
   ["github", "https://github.com/minamigess3l"],
   ["dailymotion", "https://www.dailymotion.com/user/minamigessel01"],
   ["livejournal", "https://minamigessel.livejournal.com"],
@@ -75,13 +81,22 @@ function getDestination(platform) {
   const raw = DESTINATIONS.get(platform);
   const config = PLATFORMS.get(platform);
   if (!raw || !config) return null;
-  try {
-    const target = new URL(raw);
-    if (target.protocol !== "https:" || !config.hosts.has(target.hostname.toLowerCase()) || target.username || target.password) return null;
-    return target.toString();
-  } catch {
-    return null;
-  }
+  const candidates = Array.isArray(raw) ? raw : [raw];
+  const targets = candidates.map((candidate) => {
+    try {
+      const target = new URL(candidate);
+      if (target.protocol !== "https:" || !config.hosts.has(target.hostname.toLowerCase()) || target.username || target.password) return null;
+      return target.toString();
+    } catch {
+      return null;
+    }
+  });
+  if (targets.some((target) => !target) || !targets.length) return null;
+  if (targets.length === 1) return targets[0];
+  const max = Math.floor(0x1_0000_0000 / targets.length) * targets.length;
+  const random = new Uint32Array(1);
+  do crypto.getRandomValues(random); while (random[0] >= max);
+  return targets[random[0] % targets.length];
 }
 
 async function writeEvent(env, context, eventType) {
