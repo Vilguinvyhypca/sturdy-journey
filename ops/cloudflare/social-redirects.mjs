@@ -12,7 +12,7 @@ const PLATFORMS = new Map([
 ]);
 
 const DESTINATIONS = new Map([
-  ["instagram", "https://www.instagram.com/kanae.kase/"],
+  ["instagram", "https://www.instagram.com/its.kanae_kase/"],
   ["github", "https://github.com/minamigessel"],
   ["dailymotion", "https://www.dailymotion.com/minamigessel"],
   ["livejournal", "https://minamigessel.livejournal.com"],

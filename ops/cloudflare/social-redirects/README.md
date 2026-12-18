@@ -14,7 +14,7 @@ a three-second countdown. **Continue to [platform]** is available immediately;
 to load, the Worker continues to the selected social profile promptly.
 
 The ten platform destinations are fixed in `../social-redirects.mjs`,
-including Instagram `kanae.kase`. Request input can never select a
+including Instagram `its.kanae_kase`. Request input can never select a
 destination or host. Known link-preview crawlers bypass the human interstitial
 and go directly to the allowlisted destination.
 
