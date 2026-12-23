@@ -12,6 +12,9 @@ import { isSignedMuxUrl, muxPlaybackIdFromUrl, type MediaItem } from "@/lib/medi
 import { getSiteUrl } from "@/lib/site-url";
 import { authOptions, isAdmin } from "@/lib/auth";
 import { createMuxPlaybackTokens } from "@/lib/mux";
+import { getProfile } from "@/lib/profiles";
+import { mediaProfileId } from "@/lib/profile-types";
+import { matchesShareProfile, mediaSharePath } from "@/lib/media-share";
 
 export const dynamic = "force-dynamic";
 
@@ -67,10 +70,17 @@ async function canViewPrivateMedia() {
   return isAdmin(session?.user as { isAdmin?: boolean } | undefined);
 }
 
-export async function generateMetadata({ params }: PageProps<"/videos/[id]">): Promise<Metadata> {
+type VideoPageProps = PageProps<"/videos/[id]"> & { searchParams: Promise<{ shareProfile?: string | string[] }> };
+
+export async function generateMetadata({ params, searchParams }: VideoPageProps): Promise<Metadata> {
   const { id } = await params;
   const item = await findVideo(id, await canViewPrivateMedia());
   if (!item) return { title: "Video not found | Hymecymeyseh", robots: { index: false, follow: false } };
+
+  const profile = await getProfile(mediaProfileId(item));
+  const requestedProfile = (await searchParams).shareProfile;
+  if (!matchesShareProfile(profile, requestedProfile)) return { title: "Video not found | Hymecymeyseh", robots: { index: false, follow: false } };
+  const pagePath = mediaSharePath(item, profile);
 
   const description = descriptionFor(item);
   const playbackId = muxPlaybackIdFromUrl(item.url) ?? "";
@@ -82,23 +92,28 @@ export async function generateMetadata({ params }: PageProps<"/videos/[id]">): P
   return {
     title: `${item.title} | Hymecymeyseh`,
     description,
-    alternates: { canonical: `/videos/${encodeURIComponent(item.id)}` },
-    openGraph: { title: `${item.title} | Hymecymeyseh`, description, siteName: "Hymecymeyseh", type: "video.other", url: `/videos/${encodeURIComponent(item.id)}`, images: image ? [{ url: image, alt: item.title }] : [] },
+    alternates: { canonical: pagePath },
+    openGraph: { title: `${item.title} | Hymecymeyseh`, description, siteName: "Hymecymeyseh", type: "video.other", url: pagePath, images: image ? [{ url: image, alt: item.title }] : [] },
     twitter: { card: "summary_large_image", title: `${item.title} | Hymecymeyseh`, description, images: image ? [image] : [] },
     robots: indexable ? undefined : { index: false, follow: false },
   };
 }
 
-export default async function VideoPage({ params }: PageProps<"/videos/[id]">) {
+export default async function VideoPage({ params, searchParams }: VideoPageProps) {
   const { id } = await params;
   const item = await findVideo(id, await canViewPrivateMedia());
   if (!item) notFound();
+
+  const profile = await getProfile(mediaProfileId(item));
+  const requestedProfile = (await searchParams).shareProfile;
+  if (!matchesShareProfile(profile, requestedProfile)) notFound();
+  const sharePath = mediaSharePath(item, profile);
 
   const playbackId = muxPlaybackIdFromUrl(item.url);
   const muxTokens = playbackId && isSignedMuxUrl(item.url) ? createMuxPlaybackTokens(playbackId) : undefined;
   const thumbnailUrl = thumbnailFor(item.url, muxTokens?.thumbnail);
   const pageUrl = new URL(
-    `/videos/${encodeURIComponent(item.id)}`,
+    sharePath,
     getSiteUrl(),
   ).toString();
   const structuredData = {
@@ -127,7 +142,7 @@ export default async function VideoPage({ params }: PageProps<"/videos/[id]">) {
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">Video</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{item.title}</h1>
         {item.description && <p className="mt-4 whitespace-pre-wrap leading-7 text-slate-200">{item.description}</p>}
-        <ShareMediaButton mediaId={item.id} href={`/videos/${encodeURIComponent(item.id)}`} title={item.title} />
+        <ShareMediaButton mediaId={item.id} href={sharePath} title={item.title} />
         <MediaDetails item={item} className="px-0 pt-3 text-slate-300" />
         <p className="mt-6 text-sm leading-6 text-slate-300">{item.visibility === "public" ? "This public video can appear in the library, feed, and search engines." : item.visibility === "unlisted" ? "This unlisted video is available to people who have its direct link and is excluded from search indexing." : "This private video is visible only while signed in as the administrator."}</p>
       </div>

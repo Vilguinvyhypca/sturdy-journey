@@ -51,7 +51,7 @@ MediaSpace follows patterns used by professional creator platforms and content-m
 
 - **Creator studios:** YouTube Studio lets authorized creators edit video titles, descriptions, thumbnails, visibility, and other details after upload. MediaSpace follows the same admin-only editing model.
 - **Content-management systems:** WordPress and similar systems keep the media file separate from editable information such as its title, caption, description, and page URL.
-- **Search-friendly watch pages:** Google recommends giving each video a dedicated page with a unique title, description, stable thumbnail, and structured video information. MediaSpace's `/videos/[id]` pages provide the foundation for this approach.
+- **Search-friendly watch pages:** Google recommends giving each video a dedicated page with a unique title, description, stable thumbnail, and structured video information. MediaSpace's `/watch/[profile]/[id]` pages provide the public share URL, with `/videos/[id]` kept available for existing links.
 - **Digital asset management:** Professional media libraries store large files in specialized storage while keeping searchable metadata, albums, relationships, and permissions in a database.
 
 MediaSpace keeps media files separate from their editable catalog records. The
@@ -69,7 +69,7 @@ Further reading:
 ## Administrator and public access
 
 - `/` is the public gallery.
-- `/videos/[id]` gives a video its own shareable and search-engine-friendly page.
+- Locally stored media uses readable share URLs: `/watch/[profile]/[id]` for videos and `/view/[profile]/[id]` for photos. Existing `/videos/[id]` and `/photos/[id]` URLs remain available.
 - `/albums` displays albums.
 - `/admin` is the private entry point for administration.
 - `/admin/experience` shows visitor journeys, link sources, gallery and playback actions, timing, and errors. It does not use session replay.
