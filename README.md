@@ -17,6 +17,8 @@ Admin -> local upload API -> local media storage
                             -> shared JSON catalog and profile files
 ```
 
+![Current MediaSpace production architecture](docs/current-mediaspace-architecture.svg)
+
 The administrator signs in at `/admin`. New photos and videos are written to
 the configured local media directory. Media metadata is stored in
 `MEDIA_DATA_DIR/media.json`; profiles and theme settings use

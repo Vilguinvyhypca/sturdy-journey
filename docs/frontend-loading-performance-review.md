@@ -8,6 +8,8 @@
 
 This diagram shows the current production path. The application and data stay on the self-hosted server; Cloudflare provides the public route through its tunnel. The development deployment has separate media and catalog directories.
 
+![MediaSpace application architecture showing visitor and admin access, Cloudflare, application layers, and local data](current-mediaspace-architecture.svg)
+
 ```mermaid
 flowchart LR
     V[Public visitor] --> CF[Cloudflare public edge and tunnel]
