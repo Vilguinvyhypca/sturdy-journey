@@ -4,6 +4,34 @@
 **Scope:** Current profile gallery loading path and media tile delivery  
 **Evidence:** Source review of the merged application code. Browser timing traces were not collected for this report.
 
+## MediaSpace at a glance
+
+This diagram shows the current production path. The application and data stay on the self-hosted server; Cloudflare provides the public route through its tunnel. The development deployment has separate media and catalog directories.
+
+```mermaid
+flowchart LR
+    V[Public visitor] --> CF[Cloudflare public edge and tunnel]
+    A[Administrator] --> CF
+    CF --> APP[MediaSpace Next.js app<br/>loopback port 3000]
+
+    APP -->|Read profile, settings, and media metadata| CAT[(JSON catalog files<br/>media.json, profiles.json, site-settings.json)]
+    APP -->|Public media request| G{Visibility check}
+    G -->|Public or unlisted| FILES[(Local media storage)]
+    G -->|Private and anonymous| DENY[404 response]
+    G -->|Private and administrator| FILES
+    FILES -->|Photo, video, thumbnail bytes| V
+
+    A -->|Sign in, upload, edit, organize, delete| ADMIN[Admin pages and protected API routes]
+    ADMIN -->|Validate administrator session| APP
+    ADMIN -->|Write media and update metadata| FILES
+    ADMIN --> CAT
+
+    V -->|Browse profile, gallery, or share page| APP
+    APP -->|Initial page and later cursor pages| V
+```
+
+**Production data path:** MediaSpace currently uses local files and JSON catalog files. The SQL database, Vercel Blob, and Mux integrations remain optional code paths and are disabled in current production. Private media is checked by the application before file delivery.
+
 ## Loading flow
 
 ```mermaid
