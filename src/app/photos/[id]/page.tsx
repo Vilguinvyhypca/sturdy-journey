@@ -12,6 +12,9 @@ import { getMediaById, usesDatabase } from "@/lib/database";
 import { privatePhotoDeliveryUrl, type MediaItem } from "@/lib/media";
 import { getSiteUrl } from "@/lib/site-url";
 import { isPrivateBlobUrl } from "@/lib/storage";
+import { getProfile } from "@/lib/profiles";
+import { mediaProfileId } from "@/lib/profile-types";
+import { matchesShareProfile, mediaSharePath } from "@/lib/media-share";
 
 export const dynamic = "force-dynamic";
 
@@ -50,13 +53,19 @@ function absoluteUrl(url: string) {
   return url.startsWith("/") ? new URL(url, getSiteUrl()).toString() : url;
 }
 
-export async function generateMetadata({ params }: PageProps<"/photos/[id]">): Promise<Metadata> {
+type PhotoPageProps = PageProps<"/photos/[id]"> & { searchParams: Promise<{ shareProfile?: string | string[] }> };
+
+export async function generateMetadata({ params, searchParams }: PhotoPageProps): Promise<Metadata> {
   const { id } = await params;
   const item = await findPhoto(id, await canViewPrivateMedia());
   if (!item) return { title: "Photo not found | Hymecymeyseh", robots: { index: false, follow: false } };
 
+  const profile = await getProfile(mediaProfileId(item));
+  const requestedProfile = (await searchParams).shareProfile;
+  if (!matchesShareProfile(profile, requestedProfile)) return { title: "Photo not found | Hymecymeyseh", robots: { index: false, follow: false } };
+
   const description = descriptionFor(item);
-  const pagePath = "/photos/" + encodeURIComponent(item.id);
+  const pagePath = mediaSharePath(item, profile);
   const image = absoluteUrl(item.url);
   const indexable = item.visibility === "public";
   return {
@@ -81,10 +90,15 @@ export async function generateMetadata({ params }: PageProps<"/photos/[id]">): P
   };
 }
 
-export default async function PhotoPage({ params }: PageProps<"/photos/[id]">) {
+export default async function PhotoPage({ params, searchParams }: PhotoPageProps) {
   const { id } = await params;
   const item = await findPhoto(id, await canViewPrivateMedia());
   if (!item) notFound();
+
+  const profile = await getProfile(mediaProfileId(item));
+  const requestedProfile = (await searchParams).shareProfile;
+  if (!matchesShareProfile(profile, requestedProfile)) notFound();
+  const sharePath = mediaSharePath(item, profile);
 
   return <main className="min-h-screen bg-slate-950 text-white">
     <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
@@ -107,7 +121,7 @@ export default async function PhotoPage({ params }: PageProps<"/photos/[id]">) {
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">Photo</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{item.title}</h1>
         {item.description && <p className="mt-4 whitespace-pre-wrap leading-7 text-slate-200">{item.description}</p>}
-        <ShareMediaButton mediaId={item.id} title={item.title} />
+        <ShareMediaButton mediaId={item.id} href={sharePath} title={item.title} />
         <MediaDetails item={item} className="px-0 pt-3 text-slate-300" />
         <p className="mt-6 text-sm leading-6 text-slate-300">
           {item.visibility === "public"

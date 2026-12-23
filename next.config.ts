@@ -10,6 +10,12 @@ const nextConfig = (phase: string): NextConfig => {
     if (release.ready) throw new Error("Published releases cannot be rebuilt in place. Run npm run deploy:prod from the development checkout.");
   }
   return {
+    async rewrites() {
+      return [
+        { source: "/watch/:profile/:id", destination: "/videos/local%3A:id?shareProfile=:profile" },
+        { source: "/view/:profile/:id", destination: "/photos/local%3A:id?shareProfile=:profile" },
+      ];
+    },
     async headers() {
       return [{ source: "/:path*", headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
