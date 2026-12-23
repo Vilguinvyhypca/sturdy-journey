@@ -1,7 +1,7 @@
 import type { MediaItem } from "./media";
 import type { Profile } from "./profile-types";
 
-export function mediaSharePath(item: MediaItem, profile: Profile | null) {
+export function mediaSharePath(item: MediaItem, profile: Pick<Profile, "slug"> | null) {
   if (profile && item.id.startsWith("local:")) {
     const publicId = item.id.slice("local:".length);
     const kind = item.type === "video" ? "watch" : "view";

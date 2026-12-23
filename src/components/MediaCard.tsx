@@ -6,10 +6,11 @@ import Link from "next/link";
 import type { MediaItem } from "@/lib/media";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { trackExperience } from "./ExperienceTracker";
+import { mediaSharePath } from "@/lib/media-share";
 
-export function MediaCard({ item, onSelect, selectionMode = false, isSelected = false, onToggleSelection }: { item: MediaItem; onSelect: (item: MediaItem) => void; selectionMode?: boolean; isSelected?: boolean; onToggleSelection?: (item: MediaItem) => void }) {
+export function MediaCard({ item, onSelect, selectionMode = false, isSelected = false, onToggleSelection, profileSlug = "hymecymeyseh" }: { item: MediaItem; onSelect: (item: MediaItem) => void; selectionMode?: boolean; isSelected?: boolean; onToggleSelection?: (item: MediaItem) => void; profileSlug?: string }) {
   const [photoLoaded, setPhotoLoaded] = useState(item.type === "video");
-  const href = `/${item.type === "photo" ? "photos" : "videos"}/${encodeURIComponent(item.id)}`;
+  const href = mediaSharePath(item, { slug: profileSlug });
   return <Link href={href} aria-label={selectionMode ? `${isSelected ? "Deselect" : "Select"} uploaded ${item.type}` : `Open ${item.title}`} aria-pressed={selectionMode ? isSelected : undefined} onClick={(event) => {
     if (event.defaultPrevented) return;
     if (item.processing) { event.preventDefault(); return; }
