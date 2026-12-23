@@ -8,10 +8,25 @@ export function ShareMediaButton({ mediaId, href, title = "Hymecymeyseh" }: { me
   const [manualUrl, setManualUrl] = useState("");
 
   async function share() {
-    const url = new URL(href ?? `/photos/${encodeURIComponent(mediaId)}`, window.location.origin);
     setManualUrl("");
     setMessage("");
     trackExperience("share_link", { mediaId });
+
+    let url: URL;
+    try {
+      let sharePath = href;
+      if (!sharePath) {
+        const response = await fetch(`/api/media/share-link?id=${encodeURIComponent(mediaId)}`, { cache: "no-store" });
+        const result = await response.json() as { href?: string; error?: string };
+        if (!response.ok || !result.href) throw new Error(result.error ?? "Could not prepare a share link.");
+        sharePath = result.href;
+      }
+      url = new URL(sharePath, window.location.origin);
+    } catch {
+      setMessage("Could not create link");
+      window.setTimeout(() => setMessage(""), 3000);
+      return;
+    }
 
     if (navigator.share) {
       try {
