@@ -1,5 +1,6 @@
 const PLATFORMS = new Map([
   ["instagram", { label: "Instagram", hosts: new Set(["instagram.com", "www.instagram.com"]) }],
+  ["facebook", { label: "Facebook", hosts: new Set(["facebook.com", "www.facebook.com"]) }],
   ["x", { label: "X", hosts: new Set(["x.com", "www.x.com"]) }],
   ["tiktok", { label: "TikTok", hosts: new Set(["tiktok.com", "www.tiktok.com"]) }],
   ["mix", { label: "Mix", hosts: new Set(["mix.com", "www.mix.com"]) }],
@@ -15,6 +16,7 @@ const PLATFORMS = new Map([
 ]);
 
 const DESTINATIONS = new Map([
+  ["facebook", "https://www.facebook.com/kanaekasekanaekase/"],
   ["x", "https://x.com/minamigessel"],
   ["tiktok", "https://www.tiktok.com/@minamigessell/"],
   ["mix", "https://mix.com/minamigessel"],
