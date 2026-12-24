@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { MediaFeed } from "@/components/MediaFeed";
-import { getProfileBySlug } from "@/lib/profiles";
+import { getProfileBySlug, readProfiles } from "@/lib/profiles";
 import { getInitialPublicMedia } from "@/lib/public-media";
 import { readMedia } from "@/lib/db";
 import { usesDatabase } from "@/lib/database";
@@ -25,14 +25,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProfilePage({ params, searchParams }: Props) {
   if (usesDatabase || !usesLocalStorage) notFound();
-  const profile = await getProfileBySlug((await params).slug);
+  const { slug } = await params;
+  const profiles = await readProfiles();
+  const profile = profiles.find((entry) => entry.slug === slug);
   if (!profile) notFound();
   const requestedType = (await searchParams).type;
   const type = requestedType === "photo" || requestedType === "video" ? requestedType : undefined;
-  const page = await getInitialPublicMedia(type, profile.id);
   const media = await readMedia();
+  const page = await getInitialPublicMedia(type, profile.id, media);
   const avatarUrl = getPublicProfileAvatarUrl(profile, media);
-  const recommendedProfile = await getRandomProfile(profile.id);
+  const recommendedProfile = await getRandomProfile(profile.id, profiles);
   const recommendedAvatarUrl = recommendedProfile ? getPublicProfileAvatarUrl(recommendedProfile, media) : undefined;
   const structuredData = { "@context": "https://schema.org", "@type": "ProfilePage", url: new URL(`/p/${profile.slug}`, getSiteUrl()).toString(), mainEntity: { "@type": "Person", name: profile.name, alternateName: profile.handle || undefined, description: profile.bio, sameAs: profile.socialLinks } };
   return <>

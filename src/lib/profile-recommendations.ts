@@ -4,10 +4,10 @@ import type { MediaItem } from "@/lib/media";
 import { mediaProfileId, type Profile } from "@/lib/profile-types";
 import { readProfiles } from "@/lib/profiles";
 
-export async function getRandomProfile(excludeProfileId?: string): Promise<Profile | null> {
-  const profiles = (await readProfiles()).filter((profile) => profile.id !== excludeProfileId);
-  if (profiles.length === 0) return null;
-  return profiles[randomInt(profiles.length)];
+export async function getRandomProfile(excludeProfileId?: string, profileCatalog?: Profile[]): Promise<Profile | null> {
+  const candidates = (profileCatalog ?? await readProfiles()).filter((profile) => profile.id !== excludeProfileId);
+  if (candidates.length === 0) return null;
+  return candidates[randomInt(candidates.length)];
 }
 
 export function getPublicProfileAvatarUrl(profile: Profile, media: MediaItem[]) {
