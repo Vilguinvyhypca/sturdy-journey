@@ -1,6 +1,7 @@
 const PLATFORMS = new Map([
   ["instagram", { label: "Instagram", hosts: new Set(["instagram.com", "www.instagram.com"]) }],
   ["x", { label: "X", hosts: new Set(["x.com", "www.x.com"]) }],
+  ["tiktok", { label: "TikTok", hosts: new Set(["tiktok.com", "www.tiktok.com"]) }],
   ["github", { label: "GitHub", hosts: new Set(["github.com", "www.github.com"]) }],
   ["dailymotion", { label: "Dailymotion", hosts: new Set(["dailymotion.com", "www.dailymotion.com"]) }],
   ["livejournal", { label: "LiveJournal", hosts: new Set(["minamigessel.livejournal.com", "livejournal.com", "www.livejournal.com", "livejournal.ru", "www.livejournal.ru"]) }],
@@ -14,6 +15,7 @@ const PLATFORMS = new Map([
 
 const DESTINATIONS = new Map([
   ["x", "https://x.com/minamigessel"],
+  ["tiktok", "https://www.tiktok.com/@minamigessell/"],
   ["instagram", [
     "https://www.instagram.com/loneliness_sweeti/",
     "https://www.instagram.com/stickyricesana/",
