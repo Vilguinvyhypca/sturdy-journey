@@ -83,12 +83,81 @@ I recommend *Web Performance in Action: Building Fast Web Pages* by Jeremy L. Wa
 
 These sources support investigation priorities, not a claim that any one change has already improved MediaSpace. We need before-and-after measurements for the development profile page, using the same device, viewport, cache state, and network conditions.
 
+## Code snapshots: current behavior and proposed direction
+
+These short excerpts show the relevant pattern in the current source. They are examples for review, not drop-in changes.
+
+### Initial gallery data
+
+`ProfilePage` fetches the first page on the server and passes it to `MediaFeed`. `MediaFeed` initializes from it, then the effect fetches the same first page again after mount and replaces the items:
+
+```tsx
+// src/app/p/[slug]/page.tsx
+const page = await getInitialPublicMedia(type, profile.id);
+return <MediaFeed profile={profile} initialPage={page} mediaType={type} />;
+
+// src/components/MediaFeed.tsx
+const [items, setItems] = useState<MediaItem[]>(initialPage.media);
+// The mount effect later fetches /api/media and calls setItems(data.media).
+```
+
+**Direction to investigate:** keep the server-rendered first page for the initial unfiltered view; fetch again only when a user changes a filter/search or requests another page. Compare request count and the time until the first tile is usable before and after.
+
+### Photo tile delivery
+
+```tsx
+// src/components/MediaCard.tsx
+<Image
+  src={item.url}
+  fill
+  sizes="(max-width: 640px) 33vw, 400px"
+  quality={70}
+  unoptimized={item.url.startsWith("/api/private-media?") ||
+               item.url.startsWith("/api/local-media?")}
+/>
+```
+
+For these protected application routes, `unoptimized` means Next.js sends the source image without its built-in resize/format transformation. That protects the route from an optimizer path that does not forward session headers, but it can make a small gallery tile transfer a large original.
+
+**Direction to investigate:** generate a bounded tile-sized derivative and serve it through a route that repeats the profile/visibility authorization check. Keep the original for the viewer. Compare image bytes and decode time on a phone-sized viewport; do not make protected media public as an optimization shortcut.
+
+### CSS as a measured question
+
+The fresh build produced one CSS file at **43.3 KB raw / about 8.5 KB gzip**. That is a bundle-size observation only. The report has not found a CSS rule or stylesheet request that causes a measurable delay. The profile trace should show when this stylesheet is requested and whether it blocks the first useful paint before we propose CSS changes.
+
+## Baseline build size and benchmark plan
+
+### Build size snapshot
+
+Measured locally after a successful `npm run build` on **2026-12-23 19:32 EST**, source commit **`0e5c6c5`**, using **Next.js 16.3.1**:
+
+| Measurement | Current snapshot | Meaning |
+| --- | ---: | --- |
+| `.next/` directory | **281 MB** | Entire local build output, including server bundles and build metadata. Not a visitor download size. |
+| `.next/static` directory | **2.7 MB** | Static client assets on disk. |
+| All static `.js` and `.css` files | **2.38 MB raw** | 69 files across all routes, including admin and pages a profile visitor may never open. |
+| Profile route JS chunks plus shared runtime | **1.93 MB raw / ~563 KB gzip estimate** | Sum of 17 files referenced by the profile route manifest and shared runtime. |
+| CSS file | **43.3 KB raw / ~8.5 KB gzip estimate** | Single generated stylesheet. |
+
+The gzip figures are local per-file estimates. They are not measured HTTP transfer sizes and do not include HTML/RSC data, photos, or video. A real browser Network trace is needed to confirm the exact files and bytes requested on a profile visit. This is the first recorded baseline, so it cannot yet show whether a build change made the application larger or smaller.
+
+### Repeatable profile benchmark
+
+1. Use the development profile page and record the exact URL, date, browser/version, device or viewport, and network condition.
+2. In Chrome DevTools, open **Network**, enable **Disable cache**, then use **Performance → Record and reload**. Save the trace and record LCP, CLS, document TTFB, JS/CSS request and transfer sizes, photo bytes, and the number of `/api/media` requests.
+3. Run the same cold-load procedure **five times** without code or configuration changes. Record each result and the median. Then do a separate warm-cache pass with cache enabled. Don’t mix cold and warm runs.
+4. Record one “Load up to 12 more” interaction separately: click-to-response time, request duration, bytes, and whether existing tiles move or disappear.
+5. Make one proposed change on a branch, repeat the same runs under the same conditions, and compare medians. Keep the change only if it improves the user-facing measure without breaking private-media behavior or the gallery flow.
+6. For real-user Core Web Vitals, use the 75th percentile, separated by mobile and desktop. Current “good” targets are LCP ≤2.5 seconds, INP ≤200 milliseconds, and CLS ≤0.1. Five lab runs are not enough to claim field Core Web Vitals performance. [web.dev thresholds and percentile guidance](https://web.dev/articles/vitals)
+
+Capture iPhone Safari acceptance separately on the physical phone; desktop CPU/network emulation is not a substitute for that check.
+
 ## Recommended investigation order
 
-1. Capture a browser Network trace for a profile visit and record time to first tile, the duplicate `/api/media` request, image transfer sizes, and total bytes.
-2. Remove the duplicate first-page request and compare the trace.
-3. Compare local-photo original sizes with generated thumbnail sizes, then estimate the transfer savings for the first 12 tiles.
-4. Recheck a profile with a larger catalog and a phone-sized viewport to see whether catalog reads, image decoding, or transfer time is still dominant.
+1. Establish the five-run cold and warm profile baseline above, including the duplicate `/api/media` request and first-tile/LCP timing.
+2. Remove the duplicate first-page request on a branch and compare the same run set.
+3. Compare local-photo original sizes with generated thumbnail sizes, then measure transfer and decode savings for the first 12 tiles.
+4. Recheck a profile with a larger catalog and a phone-sized viewport to see whether catalog reads, image decoding, CSS, or transfer time is still dominant.
 
 ## Limits of this review
 
