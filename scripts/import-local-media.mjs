@@ -6,7 +6,7 @@ import { access, appendFile, copyFile, lstat, mkdir, readdir, readFile, realpath
 import { basename, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
-import { generatePlayback, generateThumbnail } from "./local-thumbnail.mjs";
+import { generatePhotoThumbnail, generatePlayback, generateThumbnail } from "./local-thumbnail.mjs";
 
 const formats = new Map([
   [".jpg", "photo"], [".jpeg", "photo"], [".png", "photo"], [".gif", "photo"],
@@ -142,6 +142,11 @@ async function run() {
       await log({ event: "playback_failed", file, reason: error.message });
     }
   }
+  async function processPhoto(record, file) {
+    if (record.type !== "photo" || record.storage?.provider !== "local") return;
+    try { await generatePhotoThumbnail(join(storageRoot, record.storage.objectKey)); }
+    catch (error) { await log({ event: "thumbnail_failed", file, reason: error.message }); }
+  }
   let completedBytes = 0;
   const startedAt = Date.now();
   let lastProgressAt = 0;
@@ -186,7 +191,10 @@ async function run() {
         await rm(destination);
         outcome = "duplicate";
         const existing = records.find((record) => record.contentHash === contentHash && (!profile || (record.profileId ?? "hymecymeyseh") === profile.id));
-        if (existing) await processVideo(existing, name);
+        if (existing) {
+          await processVideo(existing, name);
+          await processPhoto(existing, name);
+        }
       } else {
         const mediaId = `local:${id}`;
         const title = basename(path, extname(path)).slice(0, 120) || "Untitled media";
@@ -220,6 +228,7 @@ async function run() {
         hashes.add(contentHash);
         imported++;
         await processVideo(record, name);
+        await processPhoto(record, name);
       }
     } catch (error) {
       failed++;

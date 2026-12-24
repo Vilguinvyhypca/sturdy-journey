@@ -236,6 +236,23 @@ export async function generateLocalThumbnail(key: string) {
   }
 }
 
+export async function generateLocalPhotoThumbnail(key: string) {
+  const source = await objectPath(key);
+  const destination = `${source}.jpg`;
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  try {
+    await sharp(source, { failOn: "warning", limitInputPixels: maximumLocalImagePixels, pages: 1 })
+      .rotate()
+      .resize(640, 640, { fit: "cover", withoutEnlargement: true })
+      .jpeg({ quality: 78, mozjpeg: true })
+      .toFile(temporary);
+    await rename(temporary, destination);
+  } catch (error) {
+    await unlink(temporary).catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function generateLocalPlayback(key: string) {
   const source = await objectPath(key);
   const destination = `${source}.web.mp4`;
