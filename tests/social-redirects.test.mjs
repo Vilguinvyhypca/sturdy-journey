@@ -4,6 +4,7 @@ import worker from '../ops/cloudflare/social-redirects.mjs';
 
 const destinations = {
   facebook: 'https://www.facebook.com/kanaekasekanaekase/',
+  flickr: 'https://www.flickr.com/photos/205223834@N06/',
   x: 'https://x.com/minamigessel',
   tiktok: 'https://www.tiktok.com/@minamigessell/',
   mix: 'https://mix.com/minamigessel',
