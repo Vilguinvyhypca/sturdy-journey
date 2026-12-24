@@ -29,12 +29,12 @@ function withPublicDelivery(item: MediaItem): MediaItem {
   return publicItem;
 }
 
-export async function getInitialPublicMedia(type?: MediaItem["type"], profileId = defaultProfileId): Promise<MediaPage> {
+export async function getInitialPublicMedia(type?: MediaItem["type"], profileId = defaultProfileId, savedMedia?: MediaItem[]): Promise<MediaPage> {
   if (usesDatabase) {
     const page = await listDatabaseMediaPage({ type, limit: galleryPageSize });
     return { ...page, media: page.media.map(withPublicDelivery) };
   }
-  const saved = await readMedia();
+  const saved = savedMedia ?? await readMedia();
   const media = saved.filter((item) => (!usesLocalStorage || mediaProfileId(item) === profileId) && (item.visibility ?? "public") === "public");
   const availableMedia = saved.length || usesLocalStorage ? media : demoMedia;
   const filtered = availableMedia
