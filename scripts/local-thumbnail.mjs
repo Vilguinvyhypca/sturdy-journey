@@ -1,6 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { rename, rm } from "node:fs/promises";
+import sharp from "sharp";
+
+export async function generatePhotoThumbnail(source) {
+  const destination = `${source}.jpg`;
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  try {
+    await sharp(source, { failOn: "warning", limitInputPixels: 64_000_000, pages: 1 })
+      .rotate()
+      .resize(640, 640, { fit: "cover", withoutEnlargement: true })
+      .jpeg({ quality: 78, mozjpeg: true })
+      .toFile(temporary);
+    await rename(temporary, destination);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+}
 
 export async function generateThumbnail(source) {
   const destination = `${source}.jpg`;

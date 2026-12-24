@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id");
   if (!id || id.length > 2048) return missing();
   const media = usesDatabase ? await getMediaById(id) : (await readMedia()).find((item) => item.id === id);
-  if (!media || media.type !== "video") return missing();
+  if (!media || (media.type !== "photo" && media.type !== "video")) return missing();
   if (media.visibility !== "public" && media.visibility !== "unlisted") {
     const session = await getServerSession(authOptions);
     if (!isAdmin(session?.user as { isAdmin?: boolean } | undefined)) return missing();

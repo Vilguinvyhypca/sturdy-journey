@@ -6,7 +6,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin } from "@/lib/auth";
 import { addMedia, DuplicateMediaError, readMedia } from "@/lib/db";
 import { findMediaByHash, saveMedia, usesDatabase } from "@/lib/database";
-import { convertLocalHeicToJpeg, deleteStoredLocalMedia, generateLocalPlayback, generateLocalThumbnail, LocalUploadError, maximumLocalUploadBytes, probeLocalVideoDuration, resolveLocalUploadContentType, storeLocalUpload, usesLocalStorage, validateLocalImage } from "@/lib/local-storage";
+import { convertLocalHeicToJpeg, deleteStoredLocalMedia, generateLocalPhotoThumbnail, generateLocalPlayback, generateLocalThumbnail, LocalUploadError, maximumLocalUploadBytes, probeLocalVideoDuration, resolveLocalUploadContentType, storeLocalUpload, usesLocalStorage, validateLocalImage } from "@/lib/local-storage";
 import { normalizeOriginalFileName, type MediaItem } from "@/lib/media";
 import { limitAdminAction } from "@/lib/rate-limit";
 
@@ -57,6 +57,8 @@ async function uploadLocalMedia(request: Request) {
         throw new LocalUploadError("This video could not be prepared for playback. The upload was not saved. Please try again.", 503);
       }
       await generateLocalThumbnail(storage.objectKey).catch((error) => recordFailure("upload.thumbnail", error));
+    } else {
+      await generateLocalPhotoThumbnail(storage.objectKey).catch((error) => recordFailure("upload.thumbnail", error));
     }
     request.signal.throwIfAborted();
     if (usesDatabase) await saveMedia(media, storage);

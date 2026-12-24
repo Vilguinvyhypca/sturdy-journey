@@ -52,7 +52,7 @@ sequenceDiagram
 
 `MediaCard` marks `/api/local-media` and `/api/private-media` image URLs as `unoptimized`. This is required for those API-backed image routes, but it bypasses Next.js image resizing and format conversion. The `sizes` and `quality` props therefore do not produce smaller optimized variants for those URLs. A large original photo can cost more to transfer and decode than a gallery tile needs.
 
-**Possible improvement:** Generate a small photo thumbnail for each local upload and use it only in the gallery. Keep the original for the full photo viewer. Preserve the private-media authorization rules when serving private thumbnails.
+**Change on `perf/local-photo-gallery-thumbnails`:** Generate a 640×640 JPEG derivative for local photos with Sharp, and use it in gallery tiles. The full photo viewer continues to request the original. The thumbnail route repeats the media visibility and local-storage checks. A missing thumbnail falls back to the original so existing catalog entries continue to display while they are backfilled.
 
 ### 3. Profile setup reads the catalog repeatedly
 
@@ -181,7 +181,7 @@ Capture iPhone Safari acceptance separately on the physical phone; desktop CPU/n
 
 1. Establish the five-run cold and warm profile baseline above, including the duplicate `/api/media` request and first-tile/LCP timing.
 2. Remove the duplicate first-page request on a branch and compare the same run set.
-3. Compare local-photo original sizes with generated thumbnail sizes, then measure transfer and decode savings for the first 12 tiles.
+3. Compare local-photo original sizes with generated thumbnail sizes, then measure transfer and decode savings for the first 12 tiles. `scripts/backfill-local-thumbnails.mjs` now covers existing local photos and videos; run it only through the approved maintenance workflow, not from this development checkout against production storage.
 4. Recheck a profile with a larger catalog and a phone-sized viewport to see whether catalog reads, image decoding, CSS, or transfer time is still dominant.
 
 ## Limits of this review
