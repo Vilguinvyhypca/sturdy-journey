@@ -112,6 +112,7 @@ export function MediaFeed({ initialPage = emptyPage, mediaType, profile, managem
   const [selectedMediaIds, setSelectedMediaIds] = useState<string[]>([]);
   const [targetAlbumId, setTargetAlbumId] = useState("");
   const [organizing, setOrganizing] = useState(false);
+  const skippedInitialPublicQuery = useRef<string | null>(null);
   const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
   const filteredItems = items.filter((item) => {
     const matchesType = !mediaType || item.type === mediaType;
@@ -132,14 +133,26 @@ export function MediaFeed({ initialPage = emptyPage, mediaType, profile, managem
     : displayedItems;
   const galleryLoading = loading;
   useEffect(() => {
-    const controller = new AbortController();
-    const loadingTimer = window.setTimeout(() => setLoading(true), 0);
     const query = new URLSearchParams({ limit: String(galleryPageSize) });
     if (profile?.id) query.set("profile", profile.id);
     if (profile && !management) query.set("visibility", "public");
     if (mediaType) query.set("type", mediaType);
     if (isAdministrator && visibilityFilter) query.set("visibility", visibilityFilter);
     if (normalizedSearchQuery) query.set("search", searchQuery.trim());
+    const queryKey = `${isAdministrator ? "admin" : "public"}:${query.toString()}`;
+    const hasServerPage = initialPage !== emptyPage;
+    const canUseInitialPublicPage = hasServerPage && !management && !isAdministrator && !visibilityFilter && !normalizedSearchQuery;
+    if (skippedInitialPublicQuery.current === queryKey || canUseInitialPublicPage) {
+      skippedInitialPublicQuery.current = canUseInitialPublicPage ? queryKey : skippedInitialPublicQuery.current;
+      setItems(initialPage.media);
+      setNextCursor(initialPage.nextCursor);
+      setSummary({ totalCount: initialPage.totalCount, photoCount: initialPage.photoCount, videoCount: initialPage.videoCount, knownSizeCount: initialPage.knownSizeCount, knownStorageBytes: initialPage.knownStorageBytes });
+      setLoading(false);
+      return;
+    }
+    skippedInitialPublicQuery.current = null;
+    const controller = new AbortController();
+    const loadingTimer = window.setTimeout(() => setLoading(true), 0);
     const timer = window.setTimeout(() => fetch(`/api/media?${query}`, { signal: controller.signal })
       .then((response) => { if (!response.ok) throw new Error("Could not search media."); return response.json(); })
       .then((data: MediaPage) => {
@@ -153,7 +166,7 @@ export function MediaFeed({ initialPage = emptyPage, mediaType, profile, managem
       .catch(() => { if (!controller.signal.aborted) trackExperience("client_error", { errorType: "gallery_load_failed" }); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); }), 250);
     return () => { window.clearTimeout(loadingTimer); window.clearTimeout(timer); controller.abort(); };
-  }, [mediaType, isAdministrator, visibilityFilter, normalizedSearchQuery, searchQuery, profile, management]);
+  }, [mediaType, isAdministrator, visibilityFilter, normalizedSearchQuery, searchQuery, profile, management, initialPage]);
 
   useEffect(() => {
     if (!normalizedSearchQuery) return;

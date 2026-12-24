@@ -21,10 +21,7 @@ sequenceDiagram
     P->>D: Read media for profile photo and recommendation
     P-->>B: Server-render profile and initial tiles
     B->>F: Hydrate MediaFeed
-    F->>A: Fetch first page again after hydration
-    A->>D: Read and filter media
-    A-->>F: First page and pagination cursor
-    F-->>B: Replace gallery data
+    Note over F,A: Search/filter changes request /api/media; initial public page is reused
     B->>S: Load visible photo and video previews
     B->>A: Fetch another page after “Load more”
 ```
@@ -44,13 +41,13 @@ sequenceDiagram
 
 ### 1. The initial page is fetched again after server rendering
 
-`ProfilePage` passes its first page to `MediaFeed`. After hydration, `MediaFeed` still requests the first page from `/api/media`. The effect turns on the loading state before the request, so the already-rendered tiles can be replaced by loading placeholders while this duplicate request runs.
+`ProfilePage` passes its first page to `MediaFeed`. Before `perf/skip-initial-public-media-fetch`, the component requested the same first page again after hydration, potentially replacing already-rendered tiles with loading placeholders. The branch change now skips that matching public request.
 
-**Possible improvement:** Preserve the server-rendered items and skip the duplicate request on first mount. Continue fetching when the user changes search or filters, or when they ask for more items.
+**Change on `perf/skip-initial-public-media-fetch`:** Reuse the server-rendered first page for the initial public view and skip its matching `/api/media` request. Search, visibility filters, admin views, and subsequent pages still use the API. This removes one duplicate media-list request from a public profile visit; a browser trace should confirm the request count and compare response timing after release.
 
 ### 2. Local photo tiles may download full-size files
 
-`MediaCard` marks `/api/local-media` and `/api/private-media` image URLs as `unoptimized`. This is required for those API-backed image routes, but it bypasses Next.js image resizing and format conversion. The `sizes` and `quality` props therefore do not produce smaller optimized variants for those URLs. A large original photo can cost more to transfer and decode than a gallery tile needs.
+`MediaCard` now uses a bounded `/api/local-thumbnail` derivative for local photo tiles. Those API routes stay `unoptimized` because Next.js cannot safely resize the protected route itself. Existing catalog photos without generated thumbnails fall back to the original until the maintenance backfill runs, so they can still cost more to transfer and decode than a gallery tile needs.
 
 **Change on `perf/local-photo-gallery-thumbnails`:** Generate a 640×640 JPEG derivative for local photos with Sharp, and use it in gallery tiles. The full photo viewer continues to request the original. The thumbnail route repeats the media visibility and local-storage checks. A missing thumbnail falls back to the original so existing catalog entries continue to display while they are backfilled.
 
@@ -76,8 +73,8 @@ I recommend *Web Performance in Action: Building Fast Web Pages* by Jeremy L. Wa
 
 | Current code observation | Established guidance | What that means for MediaSpace |
 | --- | --- | --- |
-| The profile page sends the initial media page to `MediaFeed`, which requests that page again after hydration. | Chrome DevTools recommends recording a page-load trace and using the request timeline to inspect load work and dependencies. [Performance panel](https://developer.chrome.com/docs/devtools/performance/reference) | First confirm the repeat request and its duration in a cold-load Network trace. If present, skip only the redundant first request and compare the same trace again. |
-| Local photo tiles use Next.js `Image` with `unoptimized` for application media routes. Next.js says `unoptimized` serves the source as-is, without resizing, changing quality, or format conversion. | Responsive image candidates can reduce image bytes, especially on small screens. web.dev gives an estimate that desktop-sized images may use 2–4 times more data than needed on mobile. [Next.js Image API](https://nextjs.org/docs/app/api-reference/components/image), [web.dev responsive images](https://web.dev/articles/serve-responsive-images) | Measure actual source and tile dimensions first. A gallery thumbnail path is a promising improvement, but it must preserve the current server-side visibility checks. Do not remove `unoptimized` or expose private files just to gain resizing. |
+| The profile page sends the initial media page to `MediaFeed`; the component now reuses that page for the initial public view. | Chrome DevTools recommends recording a page-load trace and using the request timeline to inspect load work and dependencies. [Performance panel](https://developer.chrome.com/docs/devtools/performance/reference) | Confirm that a cold profile visit has one fewer `/api/media` request and compare server response timing in the same trace after release. |
+| Local photo tiles use generated 640×640 JPEGs through the visibility-checked thumbnail route. Existing items can still fall back to originals until backfill. | Responsive image candidates can reduce image bytes, especially on small screens. web.dev gives an estimate that desktop-sized images may use 2–4 times more data than needed on mobile. [Next.js Image API](https://nextjs.org/docs/app/api-reference/components/image), [web.dev responsive images](https://web.dev/articles/serve-responsive-images) | Run the approved backfill, then compare source and derivative byte sizes and measure transfer/decode time for the first 12 tiles. Keep thumbnail authorization checks in place. |
 | GTmetrix flags a lazy-loaded LCP image, but its shared report hides the full waterfall URL. `MediaCard` images default to lazy loading, and local and Mux video thumbnails also load lazily or eagerly without a first-item distinction. | web.dev advises making the LCP resource discoverable early and not lazy-loading an image likely to be in the initial viewport. Offscreen images are good candidates for lazy loading. [LCP optimization](https://web.dev/articles/optimize-lcp), [browser-level lazy loading](https://web.dev/articles/browser-level-image-lazy-loading) | Give the first public gallery tile eager loading and high fetch priority, while keeping the rest lazy. Compare the same GTmetrix page after release; its report can confirm whether LCP improves. |
 | Local thumbnails currently return `Cache-Control: private, no-store`. | `no-store` tells caches not to retain a response. Stable resources can use versioned URLs and cache lifetimes, while personalized or protected responses need private handling. [MDN Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control), [MDN HTTP caching guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) | Consider caching only thumbnails that are proven public and have stable, versioned URLs. Leave protected media non-cacheable unless a reviewed authorization-aware design proves another policy safe. |
 | Profile rendering now shares the in-memory media and profile arrays across the initial page, avatar, and recommendation helpers. | DevTools traces help separate server response delay from browser resource and rendering delay. Core Web Vitals describe loading, responsiveness, and visual stability, but source inspection alone cannot tell which dominates here. [DevTools performance reference](https://developer.chrome.com/docs/devtools/performance/reference), [web.dev Core Web Vitals](https://web.dev/articles/vitals) | Compare server response time and browser transfer/decode time on a small and large profile; source review alone cannot show whether catalog work is user-visible. |
@@ -90,7 +87,7 @@ These short excerpts show the relevant pattern in the current source. They are e
 
 ### Initial gallery data
 
-`ProfilePage` fetches the first page on the server and passes it to `MediaFeed`. `MediaFeed` initializes from it, then the effect fetches the same first page again after mount and replaces the items:
+`ProfilePage` fetches the first page on the server and passes it to `MediaFeed`. The updated effect reuses that data for the initial public view. It still fetches when the query changes, when an administrator needs a different view, or when another page is requested:
 
 ```tsx
 // src/app/p/[slug]/page.tsx
@@ -99,7 +96,7 @@ return <MediaFeed profile={profile} initialPage={page} mediaType={type} />;
 
 // src/components/MediaFeed.tsx
 const [items, setItems] = useState<MediaItem[]>(initialPage.media);
-// The mount effect later fetches /api/media and calls setItems(data.media).
+// The initial public query reuses initialPage; filter changes fetch /api/media.
 ```
 
 **Direction to investigate:** keep the server-rendered first page for the initial unfiltered view; fetch again only when a user changes a filter/search or requests another page. Compare request count and the time until the first tile is usable before and after.
@@ -109,14 +106,15 @@ const [items, setItems] = useState<MediaItem[]>(initialPage.media);
 ```tsx
 // src/components/MediaCard.tsx
 <Image
-  src={item.url}
+  src={photoSource}
   fill
   sizes="(max-width: 640px) 33vw, 400px"
   quality={70}
   loading={priority ? "eager" : "lazy"}
   fetchPriority={priority ? "high" : "auto"}
-  unoptimized={item.url.startsWith("/api/private-media?") ||
-               item.url.startsWith("/api/local-media?")}
+  unoptimized={photoSource.startsWith("/api/private-media?") ||
+               photoSource.startsWith("/api/local-media?") ||
+               photoSource.startsWith("/api/local-thumbnail?")}
 />
 ```
 
@@ -124,7 +122,7 @@ const [items, setItems] = useState<MediaItem[]>(initialPage.media);
 
 For these protected application routes, `unoptimized` means Next.js sends the source image without its built-in resize/format transformation. That protects the route from an optimizer path that does not forward session headers, but it can make a small gallery tile transfer a large original.
 
-**Direction to investigate:** generate a bounded tile-sized derivative and serve it through a route that repeats the profile/visibility authorization check. Keep the original for the viewer. Compare image bytes and decode time on a phone-sized viewport; do not make protected media public as an optimization shortcut.
+The merged photo-thumbnail change generates bounded derivatives during uploads and imports. Existing local media still needs the approved backfill. Keep the original for the viewer; do not make protected media public as an optimization shortcut.
 
 ### CSS as a measured question
 
@@ -180,8 +178,8 @@ Capture iPhone Safari acceptance separately on the physical phone; desktop CPU/n
 ## Recommended investigation order
 
 1. Establish the five-run cold and warm profile baseline above, including the duplicate `/api/media` request and first-tile/LCP timing.
-2. Remove the duplicate first-page request on a branch and compare the same run set.
-3. Compare local-photo original sizes with generated thumbnail sizes, then measure transfer and decode savings for the first 12 tiles. `scripts/backfill-local-thumbnails.mjs` now covers existing local photos and videos; run it only through the approved maintenance workflow, not from this development checkout against production storage.
+2. Review and merge the duplicate first-page request change on its branch, then compare the same run set after release.
+3. Run `scripts/backfill-local-thumbnails.mjs` through the approved maintenance workflow for existing local photos and videos; then compare original and thumbnail sizes and measure transfer/decode savings for the first 12 tiles.
 4. Recheck a profile with a larger catalog and a phone-sized viewport to see whether server response time, image decoding, CSS, or transfer time is still dominant.
 
 ## Limits of this review
