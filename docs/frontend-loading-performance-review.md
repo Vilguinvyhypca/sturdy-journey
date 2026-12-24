@@ -2,7 +2,7 @@
 
 **Reviewed:** 2026-12-23  
 **Scope:** Current profile gallery loading path and media tile delivery  
-**Evidence:** Source review of the merged application code. Browser timing traces were not collected for this report.
+**Evidence:** Source review and one GTmetrix homepage report. No profile-page performance comparison has been recorded yet.
 
 ## Loading flow
 
@@ -34,6 +34,7 @@ sequenceDiagram
 - Profile pages render an initial server-side media page, limited to 12 items.
 - The gallery requests later items in batches of 12 with a cursor.
 - Photo tiles use Next.js `Image` with a responsive `sizes` value and quality 70 when the image optimizer is enabled.
+- The first tile in a public gallery is requested eagerly with high fetch priority; subsequent tiles remain lazy. Admin galleries do not prioritize a tile.
 - Local video uploads get a generated thumbnail. The gallery uses that thumbnail instead of loading the full video for its initial poster.
 - Local video thumbnail loading is lazy. If a thumbnail is unavailable, frame extraction is deferred until the tile is near the viewport.
 - Video tiles can preview on hover or touch-and-hold, while normal tile activation opens the existing viewer.
@@ -77,18 +78,111 @@ I recommend *Web Performance in Action: Building Fast Web Pages* by Jeremy L. Wa
 | --- | --- | --- |
 | The profile page sends the initial media page to `MediaFeed`, which requests that page again after hydration. | Chrome DevTools recommends recording a page-load trace and using the request timeline to inspect load work and dependencies. [Performance panel](https://developer.chrome.com/docs/devtools/performance/reference) | First confirm the repeat request and its duration in a cold-load Network trace. If present, skip only the redundant first request and compare the same trace again. |
 | Local photo tiles use Next.js `Image` with `unoptimized` for application media routes. Next.js says `unoptimized` serves the source as-is, without resizing, changing quality, or format conversion. | Responsive image candidates can reduce image bytes, especially on small screens. web.dev gives an estimate that desktop-sized images may use 2–4 times more data than needed on mobile. [Next.js Image API](https://nextjs.org/docs/app/api-reference/components/image), [web.dev responsive images](https://web.dev/articles/serve-responsive-images) | Measure actual source and tile dimensions first. A gallery thumbnail path is a promising improvement, but it must preserve the current server-side visibility checks. Do not remove `unoptimized` or expose private files just to gain resizing. |
-| The first visible photo may be important to when the profile appears ready; the current report has no trace identifying the page's LCP element. | web.dev advises making the LCP resource discoverable early and not lazy-loading an image likely to be in the initial viewport. Offscreen images are good candidates for lazy loading. [LCP optimization](https://web.dev/articles/optimize-lcp), [browser-level lazy loading](https://web.dev/articles/browser-level-image-lazy-loading) | Inspect the actual LCP element on a profile page before changing image loading priorities. Keep below-the-fold tiles deferred where appropriate; do not eagerly prioritize every tile. |
+| GTmetrix flags a lazy-loaded LCP image, but its shared report hides the full waterfall URL. `MediaCard` images default to lazy loading, and local and Mux video thumbnails also load lazily or eagerly without a first-item distinction. | web.dev advises making the LCP resource discoverable early and not lazy-loading an image likely to be in the initial viewport. Offscreen images are good candidates for lazy loading. [LCP optimization](https://web.dev/articles/optimize-lcp), [browser-level lazy loading](https://web.dev/articles/browser-level-image-lazy-loading) | Give the first public gallery tile eager loading and high fetch priority, while keeping the rest lazy. Compare the same GTmetrix page after release; its report can confirm whether LCP improves. |
 | Local thumbnails currently return `Cache-Control: private, no-store`. | `no-store` tells caches not to retain a response. Stable resources can use versioned URLs and cache lifetimes, while personalized or protected responses need private handling. [MDN Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control), [MDN HTTP caching guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) | Consider caching only thumbnails that are proven public and have stable, versioned URLs. Leave protected media non-cacheable unless a reviewed authorization-aware design proves another policy safe. |
 | Profile rendering reads catalog data more than once for the gallery, avatar, and recommended profile. | DevTools traces help separate server response delay from browser resource and rendering delay. Core Web Vitals describe loading, responsiveness, and visual stability, but source inspection alone cannot tell which dominates here. [DevTools performance reference](https://developer.chrome.com/docs/devtools/performance/reference), [web.dev Core Web Vitals](https://web.dev/articles/vitals) | Add timing around profile/catalog work and compare it with browser transfer and decode time on both a small and large profile. Consolidate reads if traces show catalog work is material. |
 
 These sources support investigation priorities, not a claim that any one change has already improved MediaSpace. We need before-and-after measurements for the development profile page, using the same device, viewport, cache state, and network conditions.
 
+## Code snapshots: current behavior and proposed direction
+
+These short excerpts show the relevant pattern in the current source. They are examples for review, not drop-in changes.
+
+### Initial gallery data
+
+`ProfilePage` fetches the first page on the server and passes it to `MediaFeed`. `MediaFeed` initializes from it, then the effect fetches the same first page again after mount and replaces the items:
+
+```tsx
+// src/app/p/[slug]/page.tsx
+const page = await getInitialPublicMedia(type, profile.id);
+return <MediaFeed profile={profile} initialPage={page} mediaType={type} />;
+
+// src/components/MediaFeed.tsx
+const [items, setItems] = useState<MediaItem[]>(initialPage.media);
+// The mount effect later fetches /api/media and calls setItems(data.media).
+```
+
+**Direction to investigate:** keep the server-rendered first page for the initial unfiltered view; fetch again only when a user changes a filter/search or requests another page. Compare request count and the time until the first tile is usable before and after.
+
+### Photo tile delivery
+
+```tsx
+// src/components/MediaCard.tsx
+<Image
+  src={item.url}
+  fill
+  sizes="(max-width: 640px) 33vw, 400px"
+  quality={70}
+  loading={priority ? "eager" : "lazy"}
+  fetchPriority={priority ? "high" : "auto"}
+  unoptimized={item.url.startsWith("/api/private-media?") ||
+               item.url.startsWith("/api/local-media?")}
+/>
+```
+
+`MediaFeed` passes `priority` only to the first tile in a public gallery. `VideoThumbnail` applies the same loading and fetch priority to local and Mux posters. This addresses the GTmetrix lazy-LCP audit candidate; the report’s restricted waterfall does not expose the exact LCP URL, so the next GTmetrix run must confirm whether this tile was the LCP image.
+
+For these protected application routes, `unoptimized` means Next.js sends the source image without its built-in resize/format transformation. That protects the route from an optimizer path that does not forward session headers, but it can make a small gallery tile transfer a large original.
+
+**Direction to investigate:** generate a bounded tile-sized derivative and serve it through a route that repeats the profile/visibility authorization check. Keep the original for the viewer. Compare image bytes and decode time on a phone-sized viewport; do not make protected media public as an optimization shortcut.
+
+### CSS as a measured question
+
+The fresh build produced one CSS file at **43.3 KB raw / about 8.5 KB gzip**. That is a bundle-size observation only. The report has not found a CSS rule or stylesheet request that causes a measurable delay. The profile trace should show when this stylesheet is requested and whether it blocks the first useful paint before we propose CSS changes.
+
+## Baseline build size and benchmark plan
+
+### Build size snapshot
+
+Measured locally after a successful `npm run build` on **2026-12-23 19:32 EST**, source commit **`0e5c6c5`**, using **Next.js 16.3.1**:
+
+| Measurement | Current snapshot | Meaning |
+| --- | ---: | --- |
+| `.next/` directory | **281 MB** | Entire local build output, including server bundles and build metadata. Not a visitor download size. |
+| `.next/static` directory | **2.7 MB** | Static client assets on disk. |
+| All static `.js` and `.css` files | **2.38 MB raw** | 69 files across all routes, including admin and pages a profile visitor may never open. |
+| Profile route JS chunks plus shared runtime | **1.93 MB raw / ~563 KB gzip estimate** | Sum of 17 files referenced by the profile route manifest and shared runtime. |
+| CSS file | **43.3 KB raw / ~8.5 KB gzip estimate** | Single generated stylesheet. |
+
+The gzip figures are local per-file estimates. They are not measured HTTP transfer sizes and do not include HTML/RSC data, photos, or video. A real browser Network trace is needed to confirm the exact files and bytes requested on a profile visit. This is the first recorded baseline, so it cannot yet show whether a build change made the application larger or smaller.
+
+### GTmetrix homepage snapshot
+
+The public [GTmetrix report for the homepage](https://gtmetrix.com/reports/hymecymeyseh.fun/grUE1ll7/) was generated **2026-12-23** from Seattle, WA, using Chrome 154 and Lighthouse 12.6.1. It reports:
+
+| Metric | Result | Reading |
+| --- | ---: | --- |
+| GTmetrix grade | **B** | Combined grade for performance and structure. |
+| Performance / Structure | **86% / 77%** | Structure has more room for audit-driven improvements. |
+| Total page size / requests | **7.93 MB / 70** | Includes all resources the homepage loaded in this run; inspect the waterfall to identify the largest or late requests. |
+| First Contentful Paint | **0.57 s** | Initial content appears quickly in this lab run. |
+| Largest Contentful Paint | **2.4 s** | Near the 2.5-second “good” Core Web Vitals threshold; the exact LCP element should be identified before changing priorities. GTmetrix’s own tighter guidance on this report is 1.2 seconds. |
+| Total Blocking Time | **82 ms** | Under GTmetrix’s 150 ms guidance for this metric. TBT is a lab diagnostic, not a substitute for field INP. |
+| Cumulative Layout Shift | **0.03** | Under the 0.1 “good” threshold. |
+| Onload / Fully Loaded | **9.0 s / 9.3 s** | A long tail remains after early paint. This does not mean the page stayed blank for 9 seconds; the waterfall is needed to determine which requests keep the load open. |
+| Resource breakdown | **7.36 MB images, 534 KB JavaScript** | Images make up most of the 7.93 MB total page weight. |
+
+This is a single desktop lab run of **`/`**, not a profile-gallery benchmark and not field data. The 7.93 MB page transfer also measures a different thing from the local 2.38 MB sum of all generated JS/CSS or the 281 MB `.next` directory. Keep it as the homepage baseline, and use a separate GTmetrix profile report before attributing profile/gallery behavior to images, video, third-party code, or any other resource.
+
+The rendered report’s Top Issues rank **Avoid enormous network payloads** highest, then **Don’t lazy load Largest Contentful Paint image**, followed by static asset caching and image sizing; reducing unused JavaScript is lower priority. The report also marks 2.4-second LCP as much longer than its 1.2-second recommendation. Its full waterfall detail is access restricted. The first code change therefore gives eager, high-priority loading to only the first public gallery tile, which is the likely LCP candidate, and leaves other tiles lazy. Recheck the same GTmetrix page after deployment; image derivative work is a separate follow-up to address the high image payload and sizing audits.
+
+### GTmetrix comparison procedure
+
+1. Keep the shared GTmetrix report as the homepage baseline. Record its URL, date, browser, test location, settings, grade, LCP, TBT, CLS, page size, request count, and fully loaded time.
+2. Inspect the report’s **Performance** and **Waterfall** tabs. Record the LCP element, the largest transferred resources, and any request that finishes late. These are the candidates for code-level investigation.
+3. Run GTmetrix on the profile URL as a separate baseline before changing profile/gallery code. Keep that page’s analysis settings the same for every comparison. GTmetrix says each test uses a fresh browser profile, so these reports represent cold browser-cache lab runs; they do not measure warm-cache visits. [GTmetrix test browser behavior](https://gtmetrix.com/blog/why-is-gtmetrix-seeing-a-different-version-of-my-page/)
+4. Make one measured code change on a branch, then re-test the same URL with the same GTmetrix analysis settings. Compare report history and waterfall, including LCP, transferred bytes, request count, and fully loaded time. Keep a change when it improves the relevant result and preserves the media flow and privacy rules.
+5. Measure “Load up to 12 more” separately if gallery continuation is a target. Record click-to-response time and whether existing tiles move or disappear.
+6. Use field Core Web Vitals separately when available; lab GTmetrix scores alone do not show user-level 75th-percentile results. The current “good” field targets are LCP ≤2.5 seconds, INP ≤200 milliseconds, and CLS ≤0.1. [web.dev thresholds and percentile guidance](https://web.dev/articles/vitals)
+
+Capture iPhone Safari acceptance separately on the physical phone; desktop CPU/network emulation is not a substitute for that check.
+
 ## Recommended investigation order
 
-1. Capture a browser Network trace for a profile visit and record time to first tile, the duplicate `/api/media` request, image transfer sizes, and total bytes.
-2. Remove the duplicate first-page request and compare the trace.
-3. Compare local-photo original sizes with generated thumbnail sizes, then estimate the transfer savings for the first 12 tiles.
-4. Recheck a profile with a larger catalog and a phone-sized viewport to see whether catalog reads, image decoding, or transfer time is still dominant.
+1. Establish the five-run cold and warm profile baseline above, including the duplicate `/api/media` request and first-tile/LCP timing.
+2. Remove the duplicate first-page request on a branch and compare the same run set.
+3. Compare local-photo original sizes with generated thumbnail sizes, then measure transfer and decode savings for the first 12 tiles.
+4. Recheck a profile with a larger catalog and a phone-sized viewport to see whether catalog reads, image decoding, CSS, or transfer time is still dominant.
 
 ## Limits of this review
 
@@ -104,3 +198,4 @@ This document records behavior visible in the code as of the review date. It doe
 - Google web.dev. [Web Vitals](https://web.dev/articles/vitals).
 - MDN Web Docs. [Cache-Control header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) and [HTTP caching guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching).
 - Vercel. [Next.js Image component API reference](https://nextjs.org/docs/app/api-reference/components/image).
+- GTmetrix. [MediaSpace homepage performance report, generated 2026-12-23](https://gtmetrix.com/reports/hymecymeyseh.fun/grUE1ll7/).
