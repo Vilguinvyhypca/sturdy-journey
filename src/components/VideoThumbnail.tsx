@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import MuxPlayer from "@mux/mux-player-react";
 import { muxPlaybackIdFromUrl, type MuxPlaybackTokens } from "@/lib/media";
 
-export function VideoThumbnail({ src, title, muxTokens }: { src: string; title: string; muxTokens?: MuxPlaybackTokens }) {
+export function VideoThumbnail({ src, title, muxTokens, priority = false }: { src: string; title: string; muxTokens?: MuxPlaybackTokens; priority?: boolean }) {
   const muxPlaybackId = muxPlaybackIdFromUrl(src);
   const muxThumbnail = muxPlaybackId ? muxTokens?.thumbnail ? `https://image.mux.com/${muxPlaybackId}/thumbnail.jpg?token=${encodeURIComponent(muxTokens.thumbnail)}` : `https://image.mux.com/${muxPlaybackId}/thumbnail.jpg?time=0.5&width=640&fit_mode=preserve` : null;
   const localId = src.startsWith("/api/local-media?") || src.startsWith("/api/local-playback?") ? new URL(src, "http://localhost").searchParams.get("id") : null;
@@ -96,9 +96,9 @@ export function VideoThumbnail({ src, title, muxTokens }: { src: string; title: 
     stopPreview();
     if (wasPreviewing) event.preventDefault();
   }} onPointerCancel={stopPreview}>
-    {muxPlaybackId ? (previewing ? <MuxPlayer playbackId={muxPlaybackId} tokens={muxTokens} streamType="on-demand" autoPlay="muted" muted playsInline loop preload="metadata" nohotkeys className="pointer-events-none h-full w-full object-cover" style={{ "--controls": "none" }} /> : <img src={muxThumbnail ?? undefined} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />) : previewing ? <video ref={previewVideo} src={src} poster={localThumbnail ?? thumbnail ?? undefined} muted playsInline preload="metadata" className="h-full w-full object-cover" onEnded={() => {
+    {muxPlaybackId ? (previewing ? <MuxPlayer playbackId={muxPlaybackId} tokens={muxTokens} streamType="on-demand" autoPlay="muted" muted playsInline loop preload="metadata" nohotkeys className="pointer-events-none h-full w-full object-cover" style={{ "--controls": "none" }} /> : <img src={muxThumbnail ?? undefined} alt={title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />) : previewing ? <video ref={previewVideo} src={src} poster={localThumbnail ?? thumbnail ?? undefined} muted playsInline preload="metadata" className="h-full w-full object-cover" onEnded={() => {
       const video = previewVideo.current;
       if (video) video.currentTime = 0;
-    }} /> : localThumbnail && !thumbnailFailed ? <img src={localThumbnail} alt={title} loading="lazy" onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : thumbnail ? <img src={thumbnail} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-700 to-slate-950 text-sm font-bold text-white">{nearViewport ? "Loading video preview" : "Video"}</div>}
+    }} /> : localThumbnail && !thumbnailFailed ? <img src={localThumbnail} alt={title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : thumbnail ? <img src={thumbnail} alt={title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-700 to-slate-950 text-sm font-bold text-white">{nearViewport ? "Loading video preview" : "Video"}</div>}
   </div>;
 }
