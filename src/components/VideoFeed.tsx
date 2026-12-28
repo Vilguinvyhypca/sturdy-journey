@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import MuxPlayer, { type MuxPlayerRefAttributes } from "@mux/mux-player-react";
 import { muxPlaybackIdFromUrl, type MediaItem } from "@/lib/media";
+import { mediaSharePath } from "@/lib/media-share";
 import { trackExperience } from "./ExperienceTracker";
 
-function FeedVideo({ item, active, muted, onToggleMuted, galleryHref }: { galleryHref: string; item: MediaItem; active: boolean; muted: boolean; onToggleMuted: () => void }) {
+function FeedVideo({ item, active, muted, onToggleMuted, galleryHref, profileSlug }: { galleryHref: string; profileSlug?: string; item: MediaItem; active: boolean; muted: boolean; onToggleMuted: () => void }) {
   const muxPlayer = useRef<MuxPlayerRefAttributes | null>(null);
   const nativePlayer = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -93,7 +94,7 @@ function FeedVideo({ item, active, muted, onToggleMuted, galleryHref }: { galler
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-black leading-tight sm:text-2xl">{item.title}</h1>
           {item.description && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-white/85">{item.description}</p>}
-          <Link href={`/videos/${encodeURIComponent(item.id)}`} onClick={(event) => event.stopPropagation()} className="pointer-events-auto mt-3 inline-block text-sm font-bold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">Open video page</Link>
+          <Link href={mediaSharePath(item, profileSlug ? { slug: profileSlug } : null)} onClick={(event) => event.stopPropagation()} className="pointer-events-auto mt-3 inline-block text-sm font-bold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">Open video page</Link>
         </div>
         <button type="button" onClick={(event) => { event.stopPropagation(); onToggleMuted(); }} className="pointer-events-auto shrink-0 rounded-full bg-black/45 px-4 py-3 text-sm font-bold backdrop-blur hover:bg-black/70" aria-label={muted ? "Turn sound on" : "Mute video"}>{muted ? "Sound on" : "Mute"}</button>
       </div>
@@ -101,7 +102,7 @@ function FeedVideo({ item, active, muted, onToggleMuted, galleryHref }: { galler
   </div>;
 }
 
-export function VideoFeed({ profileId, galleryHref = "/" }: { profileId?: string; galleryHref?: string }) {
+export function VideoFeed({ profileId, profileSlug, galleryHref = "/" }: { profileId?: string; profileSlug?: string; galleryHref?: string }) {
   const [videos, setVideos] = useState<MediaItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [muted, setMuted] = useState(true);
@@ -166,7 +167,7 @@ export function VideoFeed({ profileId, galleryHref = "/" }: { profileId?: string
   return <main className="h-[100dvh] snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-black" aria-label="Video feed">
     {videos.map((video, index) => <article key={video.id} ref={(element) => { feedItems.current[index] = element; }} data-feed-index={index} className="h-[100dvh] snap-start snap-always" aria-label={`${video.title}, video ${index + 1} of ${videos.length}`}>
       <div className="mx-auto h-full w-full max-w-[56.25dvh] bg-slate-950 shadow-2xl">
-        <FeedVideo galleryHref={galleryHref} item={video} active={index === activeIndex} muted={muted} onToggleMuted={() => setMuted((value) => !value)} />
+        <FeedVideo galleryHref={galleryHref} profileSlug={profileSlug} item={video} active={index === activeIndex} muted={muted} onToggleMuted={() => setMuted((value) => !value)} />
       </div>
     </article>)}
     {nextCursor && <section className="grid min-h-48 snap-start place-items-center gap-3 p-8 text-center text-white">
