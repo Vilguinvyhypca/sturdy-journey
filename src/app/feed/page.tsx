@@ -16,5 +16,5 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   if (typeof slug !== "string" || usesDatabase || !usesLocalStorage) notFound();
   const profile = await getProfileBySlug(slug);
   if (!profile) notFound();
-  return <VideoFeed key={profile.id} profileId={profile.id} galleryHref={`/p/${profile.slug}`} />;
+  return <VideoFeed key={profile.id} profileId={profile.id} profileSlug={profile.slug} galleryHref={`/p/${profile.slug}`} />;
 }
