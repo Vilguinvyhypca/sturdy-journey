@@ -3,8 +3,9 @@ import { MediaFeed } from "@/components/MediaFeed";
 import { getInitialPublicMedia } from "@/lib/public-media";
 
 export const metadata: Metadata = {
-  title: "Photos | MediaSpace",
-  description: "Browse public photos in MediaSpace.",
+  title: "Photos | Hymecymeyseh",
+  description: "Browse public photos on Hymecymeyseh.",
+  alternates: { canonical: "/photos" },
 };
 
 export default async function PhotosPage() {

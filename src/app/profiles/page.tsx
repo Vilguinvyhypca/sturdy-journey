@@ -6,7 +6,7 @@ import { readProfiles } from "@/lib/profiles";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Profiles",
+  title: "Profiles | Hymecymeyseh",
   description: "Explore photos and videos from each profile.",
   alternates: { canonical: "/profiles" },
 };

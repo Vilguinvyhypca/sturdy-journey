@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { MediaFeed } from "@/components/MediaFeed";
 import { RecommendedProfile } from "@/components/RecommendedProfile";
 import { usesDatabase } from "@/lib/database";
@@ -7,6 +8,9 @@ import { getInitialPublicMedia } from "@/lib/public-media";
 import { getPublicProfileAvatarUrl, getRandomProfile } from "@/lib/profile-recommendations";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function Home() {
   const page = await getInitialPublicMedia();

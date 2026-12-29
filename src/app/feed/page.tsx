@@ -6,8 +6,9 @@ import { usesLocalStorage } from "@/lib/local-storage";
 import { VideoFeed } from "@/components/VideoFeed";
 
 export const metadata: Metadata = {
-  title: "Video feed | MediaSpace",
-  description: "Watch videos from the MediaSpace library in a full-screen vertical feed.",
+  title: "Video feed | Hymecymeyseh",
+  description: "Watch videos from the Hymecymeyseh public library in a full-screen vertical feed.",
+  robots: { index: false, follow: true },
 };
 
 export default async function FeedPage({ searchParams }: { searchParams: Promise<{ profile?: string | string[] }> }) {

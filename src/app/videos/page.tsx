@@ -3,8 +3,9 @@ import { MediaFeed } from "@/components/MediaFeed";
 import { getInitialPublicMedia } from "@/lib/public-media";
 
 export const metadata: Metadata = {
-  title: "Videos | MediaSpace",
-  description: "Browse public videos in MediaSpace.",
+  title: "Videos | Hymecymeyseh",
+  description: "Browse public videos on Hymecymeyseh.",
+  alternates: { canonical: "/videos" },
 };
 
 export default async function VideosPage() {
