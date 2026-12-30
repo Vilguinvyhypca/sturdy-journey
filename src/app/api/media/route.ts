@@ -1,6 +1,8 @@
 import { validateAdminOrigin } from "@/lib/admin-origin";
 import { defaultProfileId, mediaProfileId } from "@/lib/profile-types";
 import { getProfile } from "@/lib/profiles";
+import { indexNowUrl, notifyIndexNow } from "@/lib/indexnow";
+import { mediaSharePath } from "@/lib/media-share";
 import { deleteStoredLocalMedia, usesLocalStorage } from "@/lib/local-storage";
 import { NextResponse } from "next/server";
 import { del } from "@vercel/blob";
@@ -98,10 +100,23 @@ async function patchMedia(request: Request) {
     if (description.length > 500) return NextResponse.json({ error: "The description must be 500 characters or fewer." }, { status: 400 });
     const profileId = typeof body.profileId === "string" ? body.profileId : undefined;
     if ("profileId" in body && (!profileId || usesDatabase || !usesLocalStorage || !await getProfile(profileId))) return NextResponse.json({ error: "Choose an existing local profile." }, { status: 400 });
+    const previousMedia = usesDatabase
+      ? await getMediaById(mediaId)
+      : (await readMedia()).find((item) => item.id === mediaId) ?? null;
     const media = usesDatabase
       ? await updateMediaDetails(mediaId, title, description, visibility)
       : await updateLocalMediaDetails(mediaId, title, description, visibility, profileId);
     if (!media) return NextResponse.json({ error: "Media item not found." }, { status: 404 });
+    const changedUrls = new Set<string>();
+    if (previousMedia && (previousMedia.visibility ?? "public") === "public") {
+      const previousProfile = previousMedia.id.startsWith("local:") ? await getProfile(mediaProfileId(previousMedia)) : null;
+      changedUrls.add(indexNowUrl(mediaSharePath(previousMedia, previousProfile)));
+    }
+    if ((media.visibility ?? "public") === "public") {
+      const profile = media.id.startsWith("local:") ? await getProfile(mediaProfileId(media)) : null;
+      changedUrls.add(indexNowUrl(mediaSharePath(media, profile)));
+    }
+    notifyIndexNow([...changedUrls]);
     return NextResponse.json({ media: withDelivery(media) });
   }
   if (!usesDatabase) return NextResponse.json({ error: "The database is not configured yet." }, { status: 503 });
