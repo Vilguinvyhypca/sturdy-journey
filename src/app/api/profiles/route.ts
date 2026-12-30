@@ -6,6 +6,7 @@ import { usesLocalStorage } from "@/lib/local-storage";
 import { readMedia } from "@/lib/db";
 import { mediaProfileId } from "@/lib/profile-types";
 import { ProfileInputError, readProfiles, saveProfile } from "@/lib/profiles";
+import { indexNowUrl, notifyIndexNow } from "@/lib/indexnow";
 import { JsonRequestError, readJsonObject } from "@/lib/request-json";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ async function write(request: Request, update: boolean) {
         if (!photo || photo.type !== "photo" || photo.visibility !== "public" || mediaProfileId(photo) !== profileId || !photo.id.startsWith("local:")) throw new ProfileInputError("Choose a public local photo belonging to this profile.");
       }
       const profile = await saveProfile({ ...existing, avatarMediaId: body.avatarMediaId }, profileId);
+      notifyIndexNow([indexNowUrl("/profiles"), indexNowUrl(`/p/${encodeURIComponent(profile.slug)}`)]);
       return Response.json({ profile }, { headers });
     }
     if (body.avatarMediaId) {
@@ -55,6 +57,7 @@ async function write(request: Request, update: boolean) {
       if (!update || !photo || photo.type !== "photo" || photo.visibility !== "public" || mediaProfileId(photo) !== body.id || !photo.id.startsWith("local:")) throw new ProfileInputError("Choose a public local photo belonging to this profile.");
     }
     const profile = await saveProfile(body, update ? body.id as string : undefined);
+    notifyIndexNow([indexNowUrl("/profiles"), indexNowUrl(`/p/${encodeURIComponent(profile.slug)}`)]);
     return Response.json({ profile }, { status: update ? 200 : 201, headers });
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code === "CATALOG_BUSY") return Response.json({ error: "The catalog is busy with another update. Please retry shortly." }, { status: 503, headers: { ...headers, "Retry-After": "10" } });
